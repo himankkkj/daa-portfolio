@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skip lists</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html" aria-current=page>Theory</a><a href="lab.html">Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Theory topics"><a href="theory.html">All topics</a><a href="theory-master-theorem.html">Master Theorem</a><a href="theory-strassen.html">Strassen</a><a href="theory-combinatorial.html">Combinatorial</a><a href="theory-topological-sort.html">Topological sort</a><a href="theory-skip-list.html" aria-current=page>Skip lists</a><a href="theory-boyer-moore.html">Boyer–Moore</a><a href="theory-tsp.html">TSP</a></nav><h1>Skip lists</h1><p>A sorted linked list with express lanes, built by flipping coins.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#description">Description</a></li><li><a href="#worked-examples">Worked examples</a></li><li><a href="#algorithm-pseudocode">Algorithm – pseudocode</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#applications">Applications</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>Searching a sorted linked list means walking past every smaller key. A skip list adds sparser lists above the main one, like express lanes above a local road. William Pugh introduced it in 1990 as a simpler alternative to balanced trees.</p>
+
+<h2 id="description">2. Description</h2>
+<ul>
+  <li>Level 0 holds every key in sorted order.</li>
+  <li>Each higher level holds a random selection of the keys from the level below.</li>
+  <li>Coin flips decide how many levels a new key joins.</li>
+  <li>With a fair coin there are about log<sub>2</sub> n levels and 2 links per key on average.</li>
+</ul>
+<p><strong>To search</strong>, start at the top left. Move right while the next key is smaller than the target, otherwise go down. On level 0, the next key is the target or the target is absent.</p>
+
+<h2 id="worked-examples">3. Worked examples</h2>
+<h3>Example 1: searching for 40</h3>
+<figure class="diagram"><svg viewBox="0 0 574 198" role="img" aria-label="Skip list with eight keys and the search path to 40"><text class="dim" x="0" y="181" font-size="15" text-anchor="start">L0</text><path class="el " d="M74.0 176.0L90.0 176.0M90.0 176.0L81.0 171.0M90.0 176.0L81.0 181.0"/><path class="el " d="M136.0 176.0L152.0 176.0M152.0 176.0L143.0 171.0M152.0 176.0L143.0 181.0"/><path class="el " d="M198.0 176.0L214.0 176.0M214.0 176.0L205.0 171.0M214.0 176.0L205.0 181.0"/><path class="el " d="M260.0 176.0L276.0 176.0M276.0 176.0L267.0 171.0M276.0 176.0L267.0 181.0"/><path class="el " d="M322.0 176.0L338.0 176.0M338.0 176.0L329.0 171.0M338.0 176.0L329.0 181.0"/><path class="el " d="M384.0 176.0L400.0 176.0M400.0 176.0L391.0 171.0M400.0 176.0L391.0 181.0"/><path class="el on" d="M446.0 176.0L462.0 176.0M462.0 176.0L453.0 171.0M462.0 176.0L453.0 181.0"/><path class="el " d="M508.0 176.0L524.0 176.0M524.0 176.0L515.0 171.0M524.0 176.0L515.0 181.0"/><g class="el "><rect x="30" y="160" width="44" height="32" rx="3"/><text x="52.0" y="180.9" font-size="14" text-anchor="middle">start</text></g><g class="el "><rect x="92" y="160" width="44" height="32" rx="3"/><text x="114.0" y="181.6" font-size="16" text-anchor="middle">5</text></g><g class="el "><rect x="154" y="160" width="44" height="32" rx="3"/><text x="176.0" y="181.6" font-size="16" text-anchor="middle">9</text></g><g class="el "><rect x="216" y="160" width="44" height="32" rx="3"/><text x="238.0" y="181.6" font-size="16" text-anchor="middle">14</text></g><g class="el "><rect x="278" y="160" width="44" height="32" rx="3"/><text x="300.0" y="181.6" font-size="16" text-anchor="middle">21</text></g><g class="el "><rect x="340" y="160" width="44" height="32" rx="3"/><text x="362.0" y="181.6" font-size="16" text-anchor="middle">26</text></g><g class="el on"><rect x="402" y="160" width="44" height="32" rx="3"/><text x="424.0" y="181.6" font-size="16" text-anchor="middle">33</text></g><g class="el on"><rect x="464" y="160" width="44" height="32" rx="3"/><text x="486.0" y="181.6" font-size="16" text-anchor="middle">40</text></g><g class="el "><rect x="526" y="160" width="44" height="32" rx="3"/><text x="548.0" y="181.6" font-size="16" text-anchor="middle">47</text></g><text class="dim" x="0" y="131" font-size="15" text-anchor="start">L1</text><path class="el " d="M74.0 126.0L152.0 126.0M152.0 126.0L143.0 121.0M152.0 126.0L143.0 131.0"/><path class="el " d="M198.0 126.0L276.0 126.0M276.0 126.0L267.0 121.0M276.0 126.0L267.0 131.0"/><path class="el " d="M322.0 126.0L400.0 126.0M400.0 126.0L391.0 121.0M400.0 126.0L391.0 131.0"/><path class="el " d="M446.0 126.0L524.0 126.0M524.0 126.0L515.0 121.0M524.0 126.0L515.0 131.0"/><g class="el "><rect x="30" y="110" width="44" height="32" rx="3"/><text x="52.0" y="130.9" font-size="14" text-anchor="middle">start</text></g><g class="el "><rect x="154" y="110" width="44" height="32" rx="3"/><text x="176.0" y="131.6" font-size="16" text-anchor="middle">9</text></g><g class="el "><rect x="278" y="110" width="44" height="32" rx="3"/><text x="300.0" y="131.6" font-size="16" text-anchor="middle">21</text></g><g class="el on"><rect x="402" y="110" width="44" height="32" rx="3"/><text x="424.0" y="131.6" font-size="16" text-anchor="middle">33</text></g><g class="el "><rect x="526" y="110" width="44" height="32" rx="3"/><text x="548.0" y="131.6" font-size="16" text-anchor="middle">47</text></g><text class="dim" x="0" y="81" font-size="15" text-anchor="start">L2</text><path class="el " d="M74.0 76.0L152.0 76.0M152.0 76.0L143.0 71.0M152.0 76.0L143.0 81.0"/><path class="el " d="M198.0 76.0L400.0 76.0M400.0 76.0L391.0 71.0M400.0 76.0L391.0 81.0"/><g class="el "><rect x="30" y="60" width="44" height="32" rx="3"/><text x="52.0" y="80.9" font-size="14" text-anchor="middle">start</text></g><g class="el "><rect x="154" y="60" width="44" height="32" rx="3"/><text x="176.0" y="81.6" font-size="16" text-anchor="middle">9</text></g><g class="el on"><rect x="402" y="60" width="44" height="32" rx="3"/><text x="424.0" y="81.6" font-size="16" text-anchor="middle">33</text></g><text class="dim" x="0" y="31" font-size="15" text-anchor="start">L3</text><path class="el on" d="M74.0 26.0L400.0 26.0M400.0 26.0L391.0 21.0M400.0 26.0L391.0 31.0"/><g class="el on"><rect x="30" y="10" width="44" height="32" rx="3"/><text x="52.0" y="30.9" font-size="14" text-anchor="middle">start</text></g><g class="el on"><rect x="402" y="10" width="44" height="32" rx="3"/><text x="424.0" y="31.6" font-size="16" text-anchor="middle">33</text></g></svg></figure><ol><li>Level 3: the next key is 33, smaller than 40, so move right. Nothing follows, so go down.</li><li>Level 2: nothing follows 33, so go down.</li><li>Level 1: the next key is 47, larger than 40, so go down.</li><li>Level 0: the next key is <strong>40, found</strong>. Only 33, 47 and 40 were checked.</li></ol>
+<h3>Example 2: inserting 30 in the same list</h3>
+<p>Search for 30 and note the last node passed on each level: 21 on level 1 and 26 on level 0. Flip coins; say one head, then a tail, so 30 goes on levels 0 and 1. Link it in:</p>
+<pre>Level 1:  9 → 21 → <strong>30</strong> → 33 → 47
+Level 0:  5 → 9 → 14 → 21 → 26 → <strong>30</strong> → 33 → 40 → 47</pre>
+<h3>Example 3: deleting 33 from the original list</h3>
+<p>Find the node before 33 on each level and link past it. Level 3 held only 33, so it is now empty and is dropped:</p>
+<pre>Level 2:  9
+Level 1:  9 → 21 → 47
+Level 0:  5 → 9 → 14 → 21 → 26 → 40 → 47</pre>
+
+<h2 id="algorithm-pseudocode">4. Algorithm – pseudocode</h2>
+<pre>SEARCH(list, key)
+    x ← head
+    for i ← top level down to 0
+        while x.next[i] exists and x.next[i].key &lt; key
+            x ← x.next[i]
+        before[i] ← x                // used by insert and erase
+    x ← x.next[0]
+    return x exists and x.key = key
+
+INSERT(list, key)
+    run SEARCH to fill before[];  stop if key is present
+    h ← 1
+    while coin shows heads and h &lt; max    h ← h + 1
+    for any new levels, before[i] ← head
+    for i ← 0 to h − 1
+        node.next[i] ← before[i].next[i]
+        before[i].next[i] ← node
+
+ERASE(list, key)
+    run SEARCH to fill before[];  stop if key is absent
+    for each level i of node    before[i].next[i] ← node.next[i]
+    drop empty top levels</pre>
+
+<h2 id="time-and-space-complexity-analysis">5. Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Operation</th><th>Expected</th><th>Worst</th></tr></thead>
+<tbody>
+<tr><td>Search, insert, erase</td><td>O(log n)</td><td>O(n)</td></tr>
+<tr><td>Space</td><td>O(n)</td><td>O(n log n) with levels capped at about log n</td></tr>
+</tbody></table></div>
+
+<h2 id="applications">6. Applications</h2>
+<ul>
+  <li>Redis uses a skip list for its sorted sets, which support range queries.</li>
+  <li>LevelDB and RocksDB use one for recent writes held in memory.</li>
+  <li>Java’s ConcurrentSkipListMap uses one for thread-safe sorted maps.</li>
+</ul>
+
+<h2 id="references">References</h2>
+<ul>
+  <li>W. Pugh, “Skip lists: a probabilistic alternative to balanced trees”, <cite>Communications of the ACM</cite> 33(6), 1990.</li>
+  <li>M. T. Goodrich and R. Tamassia, <cite>Algorithm Design and Applications</cite>, section on skip lists.</li>
+</ul>
+<p class="next"><a href="theory-topological-sort.html">Previous: Topological sort</a><a href="lab-skip-list.html">Lab: Skip lists</a><a href="theory-boyer-moore.html">Next: Boyer–Moore</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

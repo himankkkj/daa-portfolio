@@ -1,0 +1,67 @@
+<h2>Introduction</h2>
+<p>To find a pattern in a text, brute force tries every position and moves by one after each failure. Boyer–Moore, published in 1977, compares the pattern from its <strong>right</strong> end. One mismatch there can rule out many positions at once, so much of the text is never read.</p>
+
+<h2>Description</h2>
+<p>Two tables are built from the pattern before the search. After a mismatch, each suggests a safe distance to slide, and the larger one is used.</p>
+<h3>Bad character rule</h3>
+<p>Suppose text character x meets pattern position j and they differ. Slide until the last x in the pattern sits under it. If x is not in the pattern, slide completely past it.</p>
+<pre>shift = j − last[x]          // last[x] = −1 if x is not in the pattern</pre>
+<h3>Good suffix rule</h3>
+<p>Suppose the characters after position j matched. Slide until the matched part lines up with another copy of itself in the pattern. If there is none, line up the longest prefix that fits, or slide by the whole length.</p>
+
+<h2>Worked examples</h2>
+<h3>Example 1: each rule takes a turn</h3>
+{{figure}}
+<p>The first slide comes from the good suffix rule, since the bad character rule alone would move the pattern backwards. The third comes from the bad character rule.</p>
+<h3>Example 2: building the bad character table</h3>
+<p>For the pattern <code>paper</code>, record the last index of each letter:</p>
+<div class="scroll"><table>
+<thead><tr><th>Character</th><th>p</th><th>a</th><th>e</th><th>r</th><th>anything else</th></tr></thead>
+<tbody><tr><td>Last index</td><td>2</td><td>1</td><td>3</td><td>4</td><td>−1</td></tr></tbody></table></div>
+<p>If the last position (j = 4) meets <code>p</code>, slide 4 − 2 = 2. If it meets <code>t</code>, slide 4 − (−1) = 5, the whole pattern. The <a href="lab-boyer-moore.html">lab</a> traces this pattern through a sentence.</p>
+<h3>Example 3: overlapping matches</h3>
+<p>Search for <code>abab</code> in <code>abababab</code>. After a full match, the longest beginning that is also an end is <code>ab</code>, so the safe slide is 4 − 2 = 2. The matches are at <strong>0, 2 and 4</strong>. Sliding by the full length would miss the one at 2.</p>
+
+<h2>Algorithm – pseudocode</h2>
+<pre>BOYER-MOORE(T[0..n−1], P[0..m−1])
+    last ← BAD-CHARACTER-TABLE(P)
+    good ← GOOD-SUFFIX-TABLE(P)
+    s ← 0
+    while s ≤ n − m
+        j ← m − 1
+        while j ≥ 0 and P[j] = T[s + j]    j ← j − 1
+        if j &lt; 0
+            report a match at s
+            s ← s + good[0]
+        else
+            s ← s + max(1, j − last[T[s + j]], good[j + 1])
+
+BAD-CHARACTER-TABLE(P)
+    set last[x] ← −1 for every character x
+    for i ← 0 to m − 1    last[P[i]] ← i</pre>
+<p>good[k] is the slide when P[k..m−1] has matched.</p>
+
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Part</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Building both tables</td><td>Θ(m + σ), where σ is the alphabet size</td></tr>
+<tr><td>Search, best case</td><td>about n/m comparisons, when most slides are the full length</td></tr>
+<tr><td>Search, worst case, pattern absent</td><td>O(n + m)</td></tr>
+<tr><td>Search, worst case, many matches</td><td>O(nm), for example a run of a’s in a longer run of a’s</td></tr>
+<tr><td>Extra space</td><td>Θ(m + σ)</td></tr>
+</tbody></table></div>
+
+<h2>Applications</h2>
+<ul>
+  <li>GNU grep uses a Boyer–Moore style search for fixed strings.</li>
+  <li>C++17 includes it as <code>std::boyer_moore_searcher</code>.</li>
+  <li>“Find” in text editors.</li>
+</ul>
+
+<h2>References</h2>
+<ul>
+  <li>R. S. Boyer and J. S. Moore, “A fast string searching algorithm”, <cite>Communications of the ACM</cite> 20(10), 1977.</li>
+  <li>D. Gusfield, <cite>Algorithms on Strings, Trees, and Sequences</cite>, chapter on exact matching.</li>
+  <li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>, section on input enhancement in string matching.</li>
+</ul>

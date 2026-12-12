@@ -1,0 +1,38 @@
+<h2>Introduction</h2>
+<p>A topological order lists the vertices of a directed graph so that every edge points forwards. This lab finds one with DFS, detects cycles, and compares the result with Kahn’s algorithm.</p>
+<h2>Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> V, E and E pairs “u v”, meaning u comes before v.</li>
+<li><strong>Output:</strong> a valid order, or the cycle that makes one impossible.</li>
+<li><strong>Constraint:</strong> vertices are numbered 0 to V − 1.</li>
+</ul>
+<h2>C++ code</h2>
+{{code}}
+<h2>Dry run / execution trace</h2>
+<p>Edges: 0→2, 0→3, 1→3, 1→4, 2→5, 3→5, 4→5</p>
+{{trace}}
+<p>Finishing order is 5, 2, 3, 0, 4, 1. Reversed, it is 1 4 0 3 2 5.</p>
+<h2>Test cases</h2>
+{{tests|Normal|6 vertices, 7 edges|DFS order: 1 4 0 3 2 5|Boundary|One vertex, no edges|DFS order: 0|Special|Cycle 1→2→3→1|Cycle: 1 2 3 1|Special|Disconnected graph|Both valid: yes}}
+<h2>Sample input and output</h2>
+{{io}}
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>Time (all cases)</th><th>Extra space</th></tr></thead>
+<tbody><tr><td>DFS</td><td>Θ(V + E)</td><td>Θ(V)</td></tr>
+<tr><td>Kahn</td><td>Θ(V + E)</td><td>Θ(V)</td></tr></tbody></table></div>
+<h2>Performance observation</h2>
+<p>Random DAGs with five edges per vertex.</p>
+{{bench}}
+<h2>Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>DFS</th><th>Kahn</th></tr></thead>
+<tbody><tr><td>Idea</td><td>Reverse finishing order</td><td>Remove vertices with no incoming edges</td></tr>
+<tr><td>Data structure</td><td>Stack</td><td>Queue</td></tr>
+<tr><td>On a cycle</td><td>Shows the cycle</td><td>Only shows that one exists</td></tr></tbody></table></div>
+<h2>Brief conclusion</h2>
+<ul><li>Both grow roughly linearly. Kahn was {{x:-1,1,2}} times faster at V = 320,000.</li>
+<li>DFS is the better choice when the cycle itself is needed.</li></ul>
+<h2>References</h2>
+<ul><li>A. B. Kahn, “Topological sorting of large networks”, <cite>Communications of the ACM</cite> 5(11), 1962.</li>
+<li>T. H. Cormen et al., <cite>Introduction to Algorithms</cite>.</li></ul>

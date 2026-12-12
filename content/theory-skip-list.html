@@ -1,0 +1,69 @@
+<h2>Introduction</h2>
+<p>Searching a sorted linked list means walking past every smaller key. A skip list adds sparser lists above the main one, like express lanes above a local road. William Pugh introduced it in 1990 as a simpler alternative to balanced trees.</p>
+
+<h2>Description</h2>
+<ul>
+  <li>Level 0 holds every key in sorted order.</li>
+  <li>Each higher level holds a random selection of the keys from the level below.</li>
+  <li>Coin flips decide how many levels a new key joins.</li>
+  <li>With a fair coin there are about log<sub>2</sub> n levels and 2 links per key on average.</li>
+</ul>
+<p><strong>To search</strong>, start at the top left. Move right while the next key is smaller than the target, otherwise go down. On level 0, the next key is the target or the target is absent.</p>
+
+<h2>Worked examples</h2>
+<h3>Example 1: searching for 40</h3>
+{{figure}}
+<h3>Example 2: inserting 30 in the same list</h3>
+<p>Search for 30 and note the last node passed on each level: 21 on level 1 and 26 on level 0. Flip coins; say one head, then a tail, so 30 goes on levels 0 and 1. Link it in:</p>
+<pre>Level 1:  9 → 21 → <strong>30</strong> → 33 → 47
+Level 0:  5 → 9 → 14 → 21 → 26 → <strong>30</strong> → 33 → 40 → 47</pre>
+<h3>Example 3: deleting 33 from the original list</h3>
+<p>Find the node before 33 on each level and link past it. Level 3 held only 33, so it is now empty and is dropped:</p>
+<pre>Level 2:  9
+Level 1:  9 → 21 → 47
+Level 0:  5 → 9 → 14 → 21 → 26 → 40 → 47</pre>
+
+<h2>Algorithm – pseudocode</h2>
+<pre>SEARCH(list, key)
+    x ← head
+    for i ← top level down to 0
+        while x.next[i] exists and x.next[i].key &lt; key
+            x ← x.next[i]
+        before[i] ← x                // used by insert and erase
+    x ← x.next[0]
+    return x exists and x.key = key
+
+INSERT(list, key)
+    run SEARCH to fill before[];  stop if key is present
+    h ← 1
+    while coin shows heads and h &lt; max    h ← h + 1
+    for any new levels, before[i] ← head
+    for i ← 0 to h − 1
+        node.next[i] ← before[i].next[i]
+        before[i].next[i] ← node
+
+ERASE(list, key)
+    run SEARCH to fill before[];  stop if key is absent
+    for each level i of node    before[i].next[i] ← node.next[i]
+    drop empty top levels</pre>
+
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Operation</th><th>Expected</th><th>Worst</th></tr></thead>
+<tbody>
+<tr><td>Search, insert, erase</td><td>O(log n)</td><td>O(n)</td></tr>
+<tr><td>Space</td><td>O(n)</td><td>O(n log n) with levels capped at about log n</td></tr>
+</tbody></table></div>
+
+<h2>Applications</h2>
+<ul>
+  <li>Redis uses a skip list for its sorted sets, which support range queries.</li>
+  <li>LevelDB and RocksDB use one for recent writes held in memory.</li>
+  <li>Java’s ConcurrentSkipListMap uses one for thread-safe sorted maps.</li>
+</ul>
+
+<h2>References</h2>
+<ul>
+  <li>W. Pugh, “Skip lists: a probabilistic alternative to balanced trees”, <cite>Communications of the ACM</cite> 33(6), 1990.</li>
+  <li>M. T. Goodrich and R. Tamassia, <cite>Algorithm Design and Applications</cite>, section on skip lists.</li>
+</ul>

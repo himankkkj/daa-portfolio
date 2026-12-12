@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strassen’s matrix multiplication</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html" aria-current=page>Theory</a><a href="lab.html">Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Theory topics"><a href="theory.html">All topics</a><a href="theory-master-theorem.html">Master Theorem</a><a href="theory-strassen.html" aria-current=page>Strassen</a><a href="theory-combinatorial.html">Combinatorial</a><a href="theory-topological-sort.html">Topological sort</a><a href="theory-skip-list.html">Skip lists</a><a href="theory-boyer-moore.html">Boyer–Moore</a><a href="theory-tsp.html">TSP</a></nav><h1>Strassen’s matrix multiplication</h1><p>Multiply two matrices with seven block products instead of eight.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#description">Description</a></li><li><a href="#worked-examples">Worked examples</a></li><li><a href="#algorithm-pseudocode">Algorithm – pseudocode</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#applications">Applications</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>Multiplying two n × n matrices by the definition takes n³ scalar multiplications. In 1969 Volker Strassen showed that 2 × 2 blocks need only seven multiplications instead of eight.</p>
+
+<h2 id="description">2. Description</h2>
+<p>Split each matrix into four blocks of size n/2:</p>
+<pre>A = | a  b |     B = | e  f |
+    | c  d |         | g  h |</pre>
+<p>The direct formulas need eight block products. Strassen’s seven are:</p>
+<pre>M1 = (a + d)(e + h)      M5 = (a + b) h
+M2 = (c + d) e           M6 = (c − a)(e + f)
+M3 = a (f − h)           M7 = (b − d)(g + h)
+M4 = d (g − e)</pre>
+<p>The blocks of the product are sums and differences of these:</p>
+<pre>top left     = M1 + M4 − M5 + M7
+top right    = M3 + M5
+bottom left  = M2 + M4
+bottom right = M1 − M2 + M3 + M6</pre>
+
+<h2 id="worked-examples">3. Worked examples</h2>
+<h3>Example 1: a 2 × 2 product</h3>
+<figure class="diagram"><svg viewBox="0 0 480 134" role="img" aria-label="Two 2 by 2 matrices and their product"><text class="dim" x="70" y="22" font-size="18" text-anchor="middle">A</text><g class="el "><rect x="20" y="34" width="48" height="42" rx="3"/><text x="44.0" y="61.0" font-size="17" text-anchor="middle">3</text></g><g class="el "><rect x="72" y="34" width="48" height="42" rx="3"/><text x="96.0" y="61.0" font-size="17" text-anchor="middle">1</text></g><g class="el "><rect x="20" y="80" width="48" height="42" rx="3"/><text x="44.0" y="107.0" font-size="17" text-anchor="middle">2</text></g><g class="el "><rect x="72" y="80" width="48" height="42" rx="3"/><text x="96.0" y="107.0" font-size="17" text-anchor="middle">4</text></g><text class="dim" x="240" y="22" font-size="18" text-anchor="middle">B</text><g class="el "><rect x="190" y="34" width="48" height="42" rx="3"/><text x="214.0" y="61.0" font-size="17" text-anchor="middle">5</text></g><g class="el "><rect x="242" y="34" width="48" height="42" rx="3"/><text x="266.0" y="61.0" font-size="17" text-anchor="middle">2</text></g><g class="el "><rect x="190" y="80" width="48" height="42" rx="3"/><text x="214.0" y="107.0" font-size="17" text-anchor="middle">1</text></g><g class="el "><rect x="242" y="80" width="48" height="42" rx="3"/><text x="266.0" y="107.0" font-size="17" text-anchor="middle">6</text></g><text class="dim" x="410" y="22" font-size="18" text-anchor="middle">AB</text><g class="el "><rect x="360" y="34" width="48" height="42" rx="3"/><text x="384.0" y="61.0" font-size="17" text-anchor="middle">16</text></g><g class="el "><rect x="412" y="34" width="48" height="42" rx="3"/><text x="436.0" y="61.0" font-size="17" text-anchor="middle">12</text></g><g class="el "><rect x="360" y="80" width="48" height="42" rx="3"/><text x="384.0" y="107.0" font-size="17" text-anchor="middle">14</text></g><g class="el "><rect x="412" y="80" width="48" height="42" rx="3"/><text x="436.0" y="107.0" font-size="17" text-anchor="middle">28</text></g><text class="dim" x="157" y="84" font-size="24" text-anchor="middle">×</text><text class="dim" x="327" y="84" font-size="24" text-anchor="middle">=</text></svg></figure><ol><li>M1 = (3 + 4)(5 + 6) = 77</li><li>M2 = (2 + 4) × 5 = 30</li><li>M3 = 3 × (2 − 6) = −12</li><li>M4 = 4 × (1 − 5) = −16</li><li>M5 = (3 + 1) × 6 = 24</li><li>M6 = (2 − 3)(5 + 2) = −7</li><li>M7 = (1 − 4)(1 + 6) = −21</li><li>Top left = 77 − 16 − 24 − 21 = 16, top right = −12 + 24 = 12</li><li>Bottom left = 30 − 16 = 14, bottom right = 77 − 30 − 12 − 7 = 28</li></ol>
+<h3>Example 2: counting products for 4 × 4</h3>
+<p>A 4 × 4 matrix splits into 2 × 2 blocks. Strassen makes 7 block products, and each of those makes 7 scalar products: 7 × 7 = <strong>49</strong>. The conventional method uses 4³ = <strong>64</strong>. At 1024 × 1024, which is 2<sup>10</sup>, the counts are 7<sup>10</sup> ≈ 282 million against 8<sup>10</sup> ≈ 1074 million.</p>
+<h3>Example 3: a size that is not a power of two</h3>
+<p>A 3 × 3 matrix is padded with a row and a column of zeros to become 4 × 4. Strassen then uses 49 products where the conventional method needs only 27. So the conventional method is better for small sizes.</p>
+
+<h2 id="algorithm-pseudocode">4. Algorithm – pseudocode</h2>
+<pre>STRASSEN(A, B, n)                // n is a power of two
+    if n ≤ cutoff
+        return CONVENTIONAL(A, B, n)
+    split A into a, b, c, d and B into e, f, g, h
+    M1 ← STRASSEN(a + d, e + h, n/2)
+    M2 ← STRASSEN(c + d, e,     n/2)
+    M3 ← STRASSEN(a,     f − h, n/2)
+    M4 ← STRASSEN(d,     g − e, n/2)
+    M5 ← STRASSEN(a + b, h,     n/2)
+    M6 ← STRASSEN(c − a, e + f, n/2)
+    M7 ← STRASSEN(b − d, g + h, n/2)
+    return | M1 + M4 − M5 + M7    M3 + M5           |
+           | M2 + M4              M1 − M2 + M3 + M6 |</pre>
+
+<h2 id="time-and-space-complexity-analysis">5. Time &amp; space complexity analysis</h2>
+<p>Each call makes seven recursive calls on half-size blocks, plus 18 block additions or subtractions that cost Θ(n²):</p>
+<pre>T(n) = 7 T(n/2) + Θ(n²)</pre>
+<p>By the <a href="theory-master-theorem.html">Master Theorem</a>, log<sub>2</sub> 7 ≈ 2.807 is larger than 2, so T(n) = <strong>Θ(n<sup>2.807</sup>)</strong> in every case. Extra space is <strong>Θ(n²)</strong>.</p>
+
+<h2 id="applications">6. Applications</h2>
+<ul>
+  <li>Multiplying large dense matrices in scientific computing.</li>
+  <li>Matrix inversion and determinants.</li>
+  <li>Exact integer matrix arithmetic.</li>
+</ul>
+
+<h2 id="references">References</h2>
+<ul>
+  <li>V. Strassen, “Gaussian elimination is not optimal”, <cite>Numerische Mathematik</cite> 13, 1969.</li>
+  <li>T. H. Cormen et al., <cite>Introduction to Algorithms</cite>, chapter on divide and conquer.</li>
+  <li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>, chapter on divide and conquer.</li>
+</ul>
+<p class="next"><a href="theory-master-theorem.html">Previous: Master Theorem</a><a href="lab-strassen.html">Lab: Strassen</a><a href="theory-combinatorial.html">Next: Combinatorial</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

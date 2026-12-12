@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generating combinatorial objects lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html">Theory</a><a href="lab.html" aria-current=page>Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Lab topics"><a href="lab.html">All labs</a><a href="lab-strassen.html">Strassen</a><a href="lab-combinatorial.html" aria-current=page>Combinatorial</a><a href="lab-topological-sort.html">Topological sort</a><a href="lab-skip-list.html">Skip lists</a><a href="lab-boyer-moore.html">Boyer–Moore</a><a href="lab-tsp.html">TSP</a></nav><h1>Generating combinatorial objects</h1><p>Gray code order compared with plain counting order.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#problem-definition">Problem definition</a></li><li><a href="#c-code">C++ code</a></li><li><a href="#dry-run-execution-trace">Dry run / execution trace</a></li><li><a href="#test-cases">Test cases</a></li><li><a href="#sample-input-and-output">Sample input and output</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#performance-observation">Performance observation</a></li><li><a href="#comparison-with-alternative-approach">Comparison with alternative approach</a></li><li><a href="#brief-conclusion">Brief conclusion</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>This lab generates all permutations, combinations and subsets of n items. It also compares two ways of visiting subsets: Gray code order and counting order.</p>
+<h2 id="problem-definition">2. Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> n and k.</li>
+<li><strong>Output:</strong> all permutations of 1 to n, all k-combinations and all subsets, with counts.</li>
+<li><strong>Constraints:</strong> 1 ≤ n ≤ 8 and 0 ≤ k ≤ n.</li>
+</ul>
+<h2 id="c-code">3. C++ code</h2>
+<details><summary>View combinatorial.cpp (118 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Generates permutations, k-combinations and subsets of {1..n}.</span>
+<span class="c">// Input: n k</span>
+<span class="k">#include</span> &lt;cstdint&gt;
+<span class="k">#include</span> &lt;cstdlib&gt;
+<span class="k">#include</span> &lt;iostream&gt;
+<span class="k">#include</span> &lt;<span class="k">string</span>&gt;
+<span class="k">#include</span> <span class="s">&quot;common.h&quot;</span>
+<span class="k">using</span> <span class="k">namespace</span> std;
+
+<span class="k">void</span> print(<span class="k">const</span> <span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; v) {
+    cout &lt;&lt; <span class="s">&quot;{&quot;</span>;
+    <span class="k">for</span> (<span class="k">size_t</span> i = 0; i &lt; v.size(); ++i) cout &lt;&lt; (i ? <span class="s">&quot; &quot;</span> : <span class="s">&quot;&quot;</span>) &lt;&lt; v[i];
+    cout &lt;&lt; <span class="s">&quot;}&quot;</span>;
+}
+
+<span class="c">// Next permutation in dictionary order; false if p is the last.</span>
+<span class="k">bool</span> nextPermutation(<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; p) {
+    <span class="k">int</span> i = (<span class="k">int</span>)p.size() - 2;
+    <span class="k">while</span> (i &gt;= 0 &amp;&amp; p[i] &gt; p[i + 1]) --i;  <span class="c">// rightmost ascent</span>
+    <span class="k">if</span> (i &lt; 0) <span class="k">return</span> <span class="k">false</span>;
+    <span class="k">int</span> j = p.size() - 1;
+    <span class="k">while</span> (p[j] &lt; p[i]) --j;  <span class="c">// smallest larger value</span>
+    swap(p[i], p[j]);
+    reverse(p.begin() + i + 1, p.end());
+    <span class="k">return</span> <span class="k">true</span>;
+}
+
+<span class="c">// Next k-combination of 1..n.</span>
+<span class="k">bool</span> nextCombination(<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; c, <span class="k">int</span> n) {
+    <span class="k">int</span> k = c.size(), i = k - 1;
+    <span class="k">while</span> (i &gt;= 0 &amp;&amp; c[i] == n - k + i + 1) --i;
+    <span class="k">if</span> (i &lt; 0) <span class="k">return</span> <span class="k">false</span>;
+    ++c[i];
+    <span class="k">for</span> (<span class="k">int</span> j = i + 1; j &lt; k; ++j) c[j] = c[j - 1] + 1;
+    <span class="k">return</span> <span class="k">true</span>;
+}
+
+<span class="c">// Element that Gray code flips at step x.</span>
+<span class="k">int</span> lowestBit(<span class="k">uint32_t</span> x) { <span class="k">return</span> __builtin_ctz(x); }
+
+<span class="c">// All subset sums in Gray code order: one change per step.</span>
+<span class="k">uint64_t</span> sumsByGrayCode(<span class="k">const</span> <span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; w) {
+    <span class="k">uint32_t</span> total = 1u &lt;&lt; w.size(), mask = 0;
+    <span class="k">uint64_t</span> sum = 0, check = 0;
+    <span class="k">for</span> (<span class="k">uint32_t</span> step = 1; step &lt; total; ++step) {
+        <span class="k">int</span> bit = lowestBit(step);
+        mask ^= 1u &lt;&lt; bit;
+        <span class="k">if</span> (mask &gt;&gt; bit &amp; 1) sum += w[bit]; <span class="k">else</span> sum -= w[bit];
+        check += sum * sum;
+    }
+    <span class="k">return</span> check;
+}
+
+<span class="c">// All subset sums in counting order: O(n) per subset.</span>
+<span class="k">uint64_t</span> sumsByCounting(<span class="k">const</span> <span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; w) {
+    <span class="k">uint32_t</span> total = 1u &lt;&lt; w.size();
+    <span class="k">uint64_t</span> check = 0;
+    <span class="k">for</span> (<span class="k">uint32_t</span> mask = 1; mask &lt; total; ++mask) {
+        <span class="k">uint64_t</span> sum = 0;
+        <span class="k">for</span> (<span class="k">size_t</span> i = 0; i &lt; w.size(); ++i)
+            <span class="k">if</span> (mask &gt;&gt; i &amp; 1) sum += w[i];
+        check += sum * sum;
+    }
+    <span class="k">return</span> check;
+}
+
+<span class="k">void</span> benchmark() {
+    cout &lt;&lt; <span class="s">&quot;n,counting_ms,gray_ms,subsets\n&quot;</span>;
+    <span class="k">for</span> (<span class="k">int</span> n : {16, 18, 20, 22, 24}) {
+        <span class="k">vector</span>&lt;<span class="k">int</span>&gt; w;
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) w.push_back(7 * i + 3);
+        <span class="k">volatile</span> <span class="k">uint64_t</span> a = 0, b = 0;
+        <span class="k">double</span> t1 = medianMs(5, [&amp;] { a = sumsByCounting(w); });
+        <span class="k">double</span> t2 = medianMs(5, [&amp;] { b = sumsByGrayCode(w); });
+        <span class="k">if</span> (a != b) { cerr &lt;&lt; <span class="s">&quot;results differ\n&quot;</span>; exit(1); }
+        cout &lt;&lt; n &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t1 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t2 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; (1u &lt;&lt; n) &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    }
+}
+
+<span class="k">int</span> main(<span class="k">int</span> argc, <span class="k">char</span>** argv) {
+    <span class="k">string</span> mode = argc &gt; 1 ? argv[1] : <span class="s">&quot;&quot;</span>;
+    <span class="k">if</span> (mode == <span class="s">&quot;bench&quot;</span>) { benchmark(); <span class="k">return</span> 0; }
+
+    <span class="k">int</span> n, k;
+    <span class="k">if</span> (!(cin &gt;&gt; n &gt;&gt; k) || n &lt; 1 || n &gt; 8 || k &lt; 0 || k &gt; n) {
+        cout &lt;&lt; <span class="s">&quot;Invalid input: need 1 &lt;= n &lt;= 8 and 0 &lt;= k &lt;= n\n&quot;</span>;
+        <span class="k">return</span> 0;
+    }
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; p, c;
+    <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt;= n; ++i) p.push_back(i);
+    <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt;= k; ++i) c.push_back(i);
+
+    <span class="k">int</span> count = 0;
+    cout &lt;&lt; <span class="s">&quot;Permutations of &quot;</span> &lt;&lt; n &lt;&lt; <span class="s">&quot;:\n&quot;</span>;
+    do { print(p); cout &lt;&lt; (++count % 6 ? <span class="s">&quot; &quot;</span> : <span class="s">&quot;\n&quot;</span>); } <span class="k">while</span> (nextPermutation(p));
+    cout &lt;&lt; (count % 6 ? <span class="s">&quot;\n&quot;</span> : <span class="s">&quot;&quot;</span>) &lt;&lt; <span class="s">&quot;count = &quot;</span> &lt;&lt; count &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+
+    count = 0;
+    cout &lt;&lt; <span class="s">&quot;Combinations of &quot;</span> &lt;&lt; n &lt;&lt; <span class="s">&quot; choose &quot;</span> &lt;&lt; k &lt;&lt; <span class="s">&quot;:\n&quot;</span>;
+    do { print(c); cout &lt;&lt; <span class="s">&quot; &quot;</span>; ++count; } <span class="k">while</span> (nextCombination(c, n));
+    cout &lt;&lt; <span class="s">&quot;\ncount = &quot;</span> &lt;&lt; count &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+
+    cout &lt;&lt; <span class="s">&quot;Subsets in Gray code order:\n&quot;</span>;
+    <span class="k">uint32_t</span> mask = 0;
+    <span class="k">for</span> (<span class="k">uint32_t</span> step = 0; step &lt; (1u &lt;&lt; n); ++step) {
+        <span class="k">int</span> bit = step ? lowestBit(step) : 0;
+        <span class="k">if</span> (step) mask ^= 1u &lt;&lt; bit;
+        <span class="k">vector</span>&lt;<span class="k">int</span>&gt; s;
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) <span class="k">if</span> (mask &gt;&gt; i &amp; 1) s.push_back(i + 1);
+        <span class="k">if</span> (mode == <span class="s">&quot;trace&quot;</span>) {
+            cout &lt;&lt; <span class="s">&quot;step &quot;</span> &lt;&lt; step &lt;&lt; <span class="s">&quot;: &quot;</span>;
+            <span class="k">if</span> (step) cout &lt;&lt; (mask &gt;&gt; bit &amp; 1 ? <span class="s">&quot;add &quot;</span> : <span class="s">&quot;remove &quot;</span>) &lt;&lt; bit + 1 &lt;&lt; <span class="s">&quot; -&gt; &quot;</span>;
+            print(s);
+            cout &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+        } <span class="k">else</span> { print(s); cout &lt;&lt; <span class="s">&quot; &quot;</span>; }
+    }
+    cout &lt;&lt; (mode == <span class="s">&quot;trace&quot;</span> ? <span class="s">&quot;&quot;</span> : <span class="s">&quot;\n&quot;</span>) &lt;&lt; <span class="s">&quot;count = &quot;</span> &lt;&lt; (1u &lt;&lt; n) &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+}
+</code></pre></details><details><summary>View common.h (38 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Small helpers shared by the six lab programs.</span>
+<span class="k">#pragma</span> once
+<span class="k">#include</span> &lt;algorithm&gt;
+<span class="k">#include</span> &lt;<span class="k">vector</span>&gt;
+
+<span class="k">#ifdef</span> _WIN32
+<span class="c">// High-resolution timer on Windows.</span>
+<span class="k">#ifndef</span> NOMINMAX
+<span class="k">#define</span> NOMINMAX
+<span class="k">#endif</span>
+<span class="k">#define</span> WIN32_LEAN_AND_MEAN
+<span class="k">#include</span> &lt;windows.h&gt;
+inline <span class="k">double</span> nowMs() {
+    LARGE_INTEGER ticks, perSecond;
+    QueryPerformanceCounter(&amp;ticks);
+    QueryPerformanceFrequency(&amp;perSecond);
+    <span class="k">return</span> 1000.0 * ticks.QuadPart / perSecond.QuadPart;
+}
+<span class="k">#else</span>
+<span class="k">#include</span> &lt;chrono&gt;
+inline <span class="k">double</span> nowMs() {
+    <span class="k">using</span> <span class="k">namespace</span> std::chrono;
+    <span class="k">return</span> duration&lt;<span class="k">double</span>, std::milli&gt;(steady_clock::now().time_since_epoch()).count();
+}
+<span class="k">#endif</span>
+
+<span class="c">// Median time of several runs, in milliseconds.</span>
+<span class="k">template</span> &lt;<span class="k">class</span> F&gt;
+<span class="k">double</span> medianMs(<span class="k">int</span> runs, F f) {
+    std::<span class="k">vector</span>&lt;<span class="k">double</span>&gt; t;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; runs; ++i) {
+        <span class="k">double</span> start = nowMs();
+        f();
+        t.push_back(nowMs() - start);
+    }
+    std::sort(t.begin(), t.end());
+    <span class="k">return</span> t[t.size() / 2];
+}
+</code></pre></details>
+<h2 id="dry-run-execution-trace">4. Dry run / execution trace</h2>
+<p>n = 3, k = 2</p>
+<pre tabindex='0'>Permutations of 3:
+{1 2 3} {1 3 2} {2 1 3} {2 3 1} {3 1 2} {3 2 1}
+count = 6
+Combinations of 3 choose 2:
+{1 2} {1 3} {2 3} 
+count = 3
+Subsets in Gray code order:
+step 0: {}
+step 1: add 1 -&gt; {1}
+step 2: add 2 -&gt; {1 2}
+step 3: remove 1 -&gt; {2}
+step 4: add 3 -&gt; {2 3}
+step 5: add 1 -&gt; {1 2 3}
+step 6: remove 2 -&gt; {1 3}
+step 7: remove 1 -&gt; {3}
+count = 8</pre>
+<p>Each step adds or removes exactly one item.</p>
+<h2 id="test-cases">5. Test cases</h2>
+<div class='scroll'><table><thead><tr><th>No.</th><th>Type</th><th>Input</th><th>Expected and actual output</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>Normal</td><td>n = 3, k = 2</td><td>count = 6</td><td>Pass</td></tr><tr><td>2</td><td>Boundary</td><td>n = 1, k = 1</td><td>count = 1</td><td>Pass</td></tr><tr><td>3</td><td>Special</td><td>n = 2, k = 0</td><td>Combinations of 2 choose 0: {} count = 1</td><td>Pass</td></tr><tr><td>4</td><td>Invalid</td><td>n = 3, k = 5</td><td>Invalid input</td><td>Pass</td></tr></tbody></table></div>
+<h2 id="sample-input-and-output">6. Sample input and output</h2>
+<div class="io"><h3>Normal: n = 3, k = 2</h3><div><div><p>Input</p><pre tabindex='0'>3 2</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Permutations of 3:
+{1 2 3} {1 3 2} {2 1 3} {2 3 1} {3 1 2} {3 2 1}
+count = 6
+Combinations of 3 choose 2:
+{1 2} {1 3} {2 3} 
+count = 3
+Subsets in Gray code order:
+{} {1} {1 2} {2} {2 3} {1 2 3} {1 3} {3} 
+count = 8</pre></div></div></div><div class="io"><h3>Boundary: n = 1, k = 1</h3><div><div><p>Input</p><pre tabindex='0'>1 1</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Permutations of 1:
+{1} 
+count = 1
+Combinations of 1 choose 1:
+{1} 
+count = 1
+Subsets in Gray code order:
+{} {1} 
+count = 2</pre></div></div></div><div class="io"><h3>Special: choosing nothing, k = 0</h3><div><div><p>Input</p><pre tabindex='0'>2 0</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Permutations of 2:
+{1 2} {2 1} 
+count = 2
+Combinations of 2 choose 0:
+{} 
+count = 1
+Subsets in Gray code order:
+{} {1} {1 2} {2} 
+count = 4</pre></div></div></div><div class="io"><h3>Invalid: k larger than n</h3><div><div><p>Input</p><pre tabindex='0'>3 5</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Invalid input: need 1 &lt;= n &lt;= 8 and 0 &lt;= k &lt;= n</pre></div></div></div>
+<h2 id="time-and-space-complexity-analysis">7. Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Task</th><th>Time</th><th>Extra space</th></tr></thead>
+<tbody><tr><td>All permutations</td><td>Θ(n!), or Θ(n · n!) with printing</td><td>Θ(1)</td></tr>
+<tr><td>All k-combinations</td><td>O(k · C(n, k))</td><td>Θ(1)</td></tr>
+<tr><td>Subset sums, Gray code</td><td>Θ(2<sup>n</sup>)</td><td>Θ(1)</td></tr>
+<tr><td>Subset sums, counting</td><td>Θ(n 2<sup>n</sup>)</td><td>Θ(1)</td></tr></tbody></table></div>
+<h2 id="performance-observation">8. Performance observation</h2>
+<p>Time to add up the weights of all 2<sup>n</sup> subsets.</p>
+<div class='scroll'><table class='num'><thead><tr><th scope='col'>n</th><th scope='col'>Counting order (ms)</th><th scope='col'>Gray code (ms)</th><th scope='col'>Subsets visited</th></tr></thead><tbody><tr><td>16</td><td>2.21</td><td>0.12</td><td>65,536</td></tr><tr><td>18</td><td>8.23</td><td>0.32</td><td>262,144</td></tr><tr><td>20</td><td>34.4</td><td>1.28</td><td>1,048,576</td></tr><tr><td>22</td><td>145</td><td>5.19</td><td>4,194,304</td></tr><tr><td>24</td><td>587</td><td>21.1</td><td>16,777,216</td></tr></tbody></table></div><figure class="chart"><div class="legend"><span class="s1">Counting order</span><span class="s2">Gray code</span></div><svg viewBox="0 0 700 340" role="img" aria-label="Time in milliseconds for Counting order and Gray code. The table above has the same values."><line class="grid" x1="62" x2="682" y1="288.0" y2="288.0"/><text class="dim" x="52" y="293.0" font-size="14" text-anchor="end">0.1</text><line class="grid" x1="62" x2="682" y1="219.5" y2="219.5"/><text class="dim" x="52" y="224.5" font-size="14" text-anchor="end">1</text><line class="grid" x1="62" x2="682" y1="151.0" y2="151.0"/><text class="dim" x="52" y="156.0" font-size="14" text-anchor="end">10</text><line class="grid" x1="62" x2="682" y1="82.5" y2="82.5"/><text class="dim" x="52" y="87.5" font-size="14" text-anchor="end">100</text><line class="grid" x1="62" x2="682" y1="14.0" y2="14.0"/><text class="dim" x="52" y="19.0" font-size="14" text-anchor="end">1,000</text><text class="dim" x="86.0" y="312" font-size="14" text-anchor="middle">16</text><text class="dim" x="229.0" y="312" font-size="14" text-anchor="middle">18</text><text class="dim" x="372.0" y="312" font-size="14" text-anchor="middle">20</text><text class="dim" x="515.0" y="312" font-size="14" text-anchor="middle">22</text><text class="dim" x="658.0" y="312" font-size="14" text-anchor="middle">24</text><text class="dim" x="372.0" y="335" font-size="14" text-anchor="middle">Number of items n</text><g class="s1"><polyline points="86.0,195.9 229.0,156.8 372.0,114.3 515.0,71.5 658.0,29.8"/><g><title>Counting order, 16: 2.21 ms</title><circle class="dot" cx="86.0" cy="195.9" r="5"/><circle class="hit" cx="86.0" cy="195.9" r="14"/></g><g><title>Counting order, 18: 8.23 ms</title><circle class="dot" cx="229.0" cy="156.8" r="5"/><circle class="hit" cx="229.0" cy="156.8" r="14"/></g><g><title>Counting order, 20: 34.4 ms</title><circle class="dot" cx="372.0" cy="114.3" r="5"/><circle class="hit" cx="372.0" cy="114.3" r="14"/></g><g><title>Counting order, 22: 145 ms</title><circle class="dot" cx="515.0" cy="71.5" r="5"/><circle class="hit" cx="515.0" cy="71.5" r="14"/></g><g><title>Counting order, 24: 587 ms</title><circle class="dot" cx="658.0" cy="29.8" r="5"/><circle class="hit" cx="658.0" cy="29.8" r="14"/></g></g><g class="s2"><polyline points="86.0,283.0 229.0,253.4 372.0,212.1 515.0,170.5 658.0,128.7"/><g><title>Gray code, 16: 0.12 ms</title><circle class="dot" cx="86.0" cy="283.0" r="5"/><circle class="hit" cx="86.0" cy="283.0" r="14"/></g><g><title>Gray code, 18: 0.32 ms</title><circle class="dot" cx="229.0" cy="253.4" r="5"/><circle class="hit" cx="229.0" cy="253.4" r="14"/></g><g><title>Gray code, 20: 1.28 ms</title><circle class="dot" cx="372.0" cy="212.1" r="5"/><circle class="hit" cx="372.0" cy="212.1" r="14"/></g><g><title>Gray code, 22: 5.19 ms</title><circle class="dot" cx="515.0" cy="170.5" r="5"/><circle class="hit" cx="515.0" cy="170.5" r="14"/></g><g><title>Gray code, 24: 21.1 ms</title><circle class="dot" cx="658.0" cy="128.7" r="5"/><circle class="hit" cx="658.0" cy="128.7" r="14"/></g></g></svg><figcaption>Time in milliseconds. Each line up the scale is ten times slower than the one below.</figcaption></figure>
+<h2 id="comparison-with-alternative-approach">9. Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Gray code</th><th>Counting order</th></tr></thead>
+<tbody><tr><td>Change per step</td><td>One item</td><td>Up to n items</td></tr>
+<tr><td>Work per subset sum</td><td>Θ(1)</td><td>Θ(n)</td></tr>
+<tr><td>Jump to any subset</td><td>Needs a conversion</td><td>Direct</td></tr></tbody></table></div>
+<h2 id="brief-conclusion">10. Brief conclusion</h2>
+<ul><li>At n = 24, Gray code was 28 times faster.</li>
+<li>Both still visit 2<sup>n</sup> subsets, so they suit small n only.</li></ul>
+<h2 id="references">References</h2>
+<ul><li>D. E. Knuth, <cite>The Art of Computer Programming</cite>, volume 4A.</li>
+<li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>.</li></ul>
+<p class="next"><a href="lab-strassen.html">Previous: Strassen</a><a href="theory-combinatorial.html">Theory: Combinatorial</a><a href="lab-topological-sort.html">Next: Topological sort</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boyer–Moore pattern matching</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html" aria-current=page>Theory</a><a href="lab.html">Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Theory topics"><a href="theory.html">All topics</a><a href="theory-master-theorem.html">Master Theorem</a><a href="theory-strassen.html">Strassen</a><a href="theory-combinatorial.html">Combinatorial</a><a href="theory-topological-sort.html">Topological sort</a><a href="theory-skip-list.html">Skip lists</a><a href="theory-boyer-moore.html" aria-current=page>Boyer–Moore</a><a href="theory-tsp.html">TSP</a></nav><h1>Boyer–Moore pattern matching</h1><p>Search from the pattern’s right end and skip most of the text.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#description">Description</a></li><li><a href="#worked-examples">Worked examples</a></li><li><a href="#algorithm-pseudocode">Algorithm – pseudocode</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#applications">Applications</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>To find a pattern in a text, brute force tries every position and moves by one after each failure. Boyer–Moore, published in 1977, compares the pattern from its <strong>right</strong> end. One mismatch there can rule out many positions at once, so much of the text is never read.</p>
+
+<h2 id="description">2. Description</h2>
+<p>Two tables are built from the pattern before the search. After a mismatch, each suggests a safe distance to slide, and the larger one is used.</p>
+<h3>Bad character rule</h3>
+<p>Suppose text character x meets pattern position j and they differ. Slide until the last x in the pattern sits under it. If x is not in the pattern, slide completely past it.</p>
+<pre>shift = j − last[x]          // last[x] = −1 if x is not in the pattern</pre>
+<h3>Good suffix rule</h3>
+<p>Suppose the characters after position j matched. Slide until the matched part lines up with another copy of itself in the pattern. If there is none, line up the longest prefix that fits, or slide by the whole length.</p>
+
+<h2 id="worked-examples">3. Worked examples</h2>
+<h3>Example 1: each rule takes a turn</h3>
+<figure class="diagram"><svg viewBox="0 0 612 208" role="img" aria-label="The text on the first row and the pattern at each of its four positions below"><g class="el "><rect x="4" y="4" width="29" height="32" rx="3"/><text x="18.5" y="25.9" font-size="17" text-anchor="middle">b</text></g><g class="el "><rect x="36" y="4" width="29" height="32" rx="3"/><text x="50.5" y="25.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="68" y="4" width="29" height="32" rx="3"/><text x="82.5" y="25.9" font-size="17" text-anchor="middle">n</text></g><g class="el "><rect x="100" y="4" width="29" height="32" rx="3"/><text x="114.5" y="25.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="132" y="4" width="29" height="32" rx="3"/><text x="146.5" y="25.9" font-size="17" text-anchor="middle">n</text></g><g class="el "><rect x="164" y="4" width="29" height="32" rx="3"/><text x="178.5" y="25.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="196" y="4" width="29" height="32" rx="3"/><text x="210.5" y="25.9" font-size="17" text-anchor="middle">s</text></g><g class="el "><rect x="228" y="4" width="29" height="32" rx="3"/><text x="242.5" y="25.9" font-size="17" text-anchor="middle"></text></g><g class="el "><rect x="260" y="4" width="29" height="32" rx="3"/><text x="274.5" y="25.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="292" y="4" width="29" height="32" rx="3"/><text x="306.5" y="25.9" font-size="17" text-anchor="middle">n</text></g><g class="el "><rect x="324" y="4" width="29" height="32" rx="3"/><text x="338.5" y="25.9" font-size="17" text-anchor="middle">d</text></g><g class="el "><rect x="356" y="4" width="29" height="32" rx="3"/><text x="370.5" y="25.9" font-size="17" text-anchor="middle"></text></g><g class="el "><rect x="388" y="4" width="29" height="32" rx="3"/><text x="402.5" y="25.9" font-size="17" text-anchor="middle">c</text></g><g class="el "><rect x="420" y="4" width="29" height="32" rx="3"/><text x="434.5" y="25.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="452" y="4" width="29" height="32" rx="3"/><text x="466.5" y="25.9" font-size="17" text-anchor="middle">b</text></g><g class="el "><rect x="484" y="4" width="29" height="32" rx="3"/><text x="498.5" y="25.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="516" y="4" width="29" height="32" rx="3"/><text x="530.5" y="25.9" font-size="17" text-anchor="middle">n</text></g><g class="el "><rect x="548" y="4" width="29" height="32" rx="3"/><text x="562.5" y="25.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="580" y="4" width="29" height="32" rx="3"/><text x="594.5" y="25.9" font-size="17" text-anchor="middle">s</text></g><g class="el "><rect x="4" y="52" width="29" height="32" rx="3"/><text x="18.5" y="74.0" font-size="17" text-anchor="middle">c</text></g><g class="el "><rect x="36" y="52" width="29" height="32" rx="3"/><text x="50.5" y="74.0" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="68" y="52" width="29" height="32" rx="3"/><text x="82.5" y="74.0" font-size="17" text-anchor="middle">b</text></g><g class="el "><rect x="100" y="52" width="29" height="32" rx="3"/><text x="114.5" y="74.0" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="132" y="52" width="29" height="32" rx="3"/><text x="146.5" y="74.0" font-size="17" text-anchor="middle">n</text></g><g class="el "><rect x="164" y="52" width="29" height="32" rx="3"/><text x="178.5" y="74.0" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="196" y="52" width="29" height="32" rx="3"/><text x="210.5" y="74.0" font-size="17" text-anchor="middle">s</text></g><g class="el "><rect x="228" y="92" width="29" height="32" rx="3"/><text x="242.5" y="114.0" font-size="17" text-anchor="middle">c</text></g><g class="el "><rect x="260" y="92" width="29" height="32" rx="3"/><text x="274.5" y="114.0" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="292" y="92" width="29" height="32" rx="3"/><text x="306.5" y="114.0" font-size="17" text-anchor="middle">b</text></g><g class="el "><rect x="324" y="92" width="29" height="32" rx="3"/><text x="338.5" y="114.0" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="356" y="92" width="29" height="32" rx="3"/><text x="370.5" y="114.0" font-size="17" text-anchor="middle">n</text></g><g class="el "><rect x="388" y="92" width="29" height="32" rx="3"/><text x="402.5" y="114.0" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="420" y="92" width="29" height="32" rx="3"/><text x="434.5" y="114.0" font-size="17" text-anchor="middle">s</text></g><g class="el "><rect x="260" y="132" width="29" height="32" rx="3"/><text x="274.5" y="153.9" font-size="17" text-anchor="middle">c</text></g><g class="el "><rect x="292" y="132" width="29" height="32" rx="3"/><text x="306.5" y="153.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="324" y="132" width="29" height="32" rx="3"/><text x="338.5" y="153.9" font-size="17" text-anchor="middle">b</text></g><g class="el "><rect x="356" y="132" width="29" height="32" rx="3"/><text x="370.5" y="153.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="388" y="132" width="29" height="32" rx="3"/><text x="402.5" y="153.9" font-size="17" text-anchor="middle">n</text></g><g class="el "><rect x="420" y="132" width="29" height="32" rx="3"/><text x="434.5" y="153.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="452" y="132" width="29" height="32" rx="3"/><text x="466.5" y="153.9" font-size="17" text-anchor="middle">s</text></g><g class="el "><rect x="388" y="172" width="29" height="32" rx="3"/><text x="402.5" y="193.9" font-size="17" text-anchor="middle">c</text></g><g class="el "><rect x="420" y="172" width="29" height="32" rx="3"/><text x="434.5" y="193.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="452" y="172" width="29" height="32" rx="3"/><text x="466.5" y="193.9" font-size="17" text-anchor="middle">b</text></g><g class="el "><rect x="484" y="172" width="29" height="32" rx="3"/><text x="498.5" y="193.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="516" y="172" width="29" height="32" rx="3"/><text x="530.5" y="193.9" font-size="17" text-anchor="middle">n</text></g><g class="el "><rect x="548" y="172" width="29" height="32" rx="3"/><text x="562.5" y="193.9" font-size="17" text-anchor="middle">a</text></g><g class="el "><rect x="580" y="172" width="29" height="32" rx="3"/><text x="594.5" y="193.9" font-size="17" text-anchor="middle">s</text></g></svg></figure><ol><li>Shift 0: “anas” matches, then “n” meets “b”. Bad character gives −2, good suffix gives 7. Slide by 7.</li><li>Shift 7: “a” meets “s”. Both rules give 1. Slide by 1.</li><li>Shift 8: “b” meets “s”. Bad character gives 4, good suffix gives 1. Slide by 4.</li><li>Shift 12: all 7 characters match. <strong>Found at index 12</strong> after 14 comparisons.</li></ol>
+<p>The first slide comes from the good suffix rule, since the bad character rule alone would move the pattern backwards. The third comes from the bad character rule.</p>
+<h3>Example 2: building the bad character table</h3>
+<p>For the pattern <code>paper</code>, record the last index of each letter:</p>
+<div class="scroll"><table>
+<thead><tr><th>Character</th><th>p</th><th>a</th><th>e</th><th>r</th><th>anything else</th></tr></thead>
+<tbody><tr><td>Last index</td><td>2</td><td>1</td><td>3</td><td>4</td><td>−1</td></tr></tbody></table></div>
+<p>If the last position (j = 4) meets <code>p</code>, slide 4 − 2 = 2. If it meets <code>t</code>, slide 4 − (−1) = 5, the whole pattern. The <a href="lab-boyer-moore.html">lab</a> traces this pattern through a sentence.</p>
+<h3>Example 3: overlapping matches</h3>
+<p>Search for <code>abab</code> in <code>abababab</code>. After a full match, the longest beginning that is also an end is <code>ab</code>, so the safe slide is 4 − 2 = 2. The matches are at <strong>0, 2 and 4</strong>. Sliding by the full length would miss the one at 2.</p>
+
+<h2 id="algorithm-pseudocode">4. Algorithm – pseudocode</h2>
+<pre>BOYER-MOORE(T[0..n−1], P[0..m−1])
+    last ← BAD-CHARACTER-TABLE(P)
+    good ← GOOD-SUFFIX-TABLE(P)
+    s ← 0
+    while s ≤ n − m
+        j ← m − 1
+        while j ≥ 0 and P[j] = T[s + j]    j ← j − 1
+        if j &lt; 0
+            report a match at s
+            s ← s + good[0]
+        else
+            s ← s + max(1, j − last[T[s + j]], good[j + 1])
+
+BAD-CHARACTER-TABLE(P)
+    set last[x] ← −1 for every character x
+    for i ← 0 to m − 1    last[P[i]] ← i</pre>
+<p>good[k] is the slide when P[k..m−1] has matched.</p>
+
+<h2 id="time-and-space-complexity-analysis">5. Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Part</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Building both tables</td><td>Θ(m + σ), where σ is the alphabet size</td></tr>
+<tr><td>Search, best case</td><td>about n/m comparisons, when most slides are the full length</td></tr>
+<tr><td>Search, worst case, pattern absent</td><td>O(n + m)</td></tr>
+<tr><td>Search, worst case, many matches</td><td>O(nm), for example a run of a’s in a longer run of a’s</td></tr>
+<tr><td>Extra space</td><td>Θ(m + σ)</td></tr>
+</tbody></table></div>
+
+<h2 id="applications">6. Applications</h2>
+<ul>
+  <li>GNU grep uses a Boyer–Moore style search for fixed strings.</li>
+  <li>C++17 includes it as <code>std::boyer_moore_searcher</code>.</li>
+  <li>“Find” in text editors.</li>
+</ul>
+
+<h2 id="references">References</h2>
+<ul>
+  <li>R. S. Boyer and J. S. Moore, “A fast string searching algorithm”, <cite>Communications of the ACM</cite> 20(10), 1977.</li>
+  <li>D. Gusfield, <cite>Algorithms on Strings, Trees, and Sequences</cite>, chapter on exact matching.</li>
+  <li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>, section on input enhancement in string matching.</li>
+</ul>
+<p class="next"><a href="theory-skip-list.html">Previous: Skip lists</a><a href="lab-boyer-moore.html">Lab: Boyer–Moore</a><a href="theory-tsp.html">Next: TSP</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

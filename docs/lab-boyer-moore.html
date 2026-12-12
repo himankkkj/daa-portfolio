@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boyer–Moore pattern matching lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html">Theory</a><a href="lab.html" aria-current=page>Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Lab topics"><a href="lab.html">All labs</a><a href="lab-strassen.html">Strassen</a><a href="lab-combinatorial.html">Combinatorial</a><a href="lab-topological-sort.html">Topological sort</a><a href="lab-skip-list.html">Skip lists</a><a href="lab-boyer-moore.html" aria-current=page>Boyer–Moore</a><a href="lab-tsp.html">TSP</a></nav><h1>Boyer–Moore pattern matching</h1><p>Compared with brute force on up to four million characters.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#problem-definition">Problem definition</a></li><li><a href="#c-code">C++ code</a></li><li><a href="#dry-run-execution-trace">Dry run / execution trace</a></li><li><a href="#test-cases">Test cases</a></li><li><a href="#sample-input-and-output">Sample input and output</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#performance-observation">Performance observation</a></li><li><a href="#comparison-with-alternative-approach">Comparison with alternative approach</a></li><li><a href="#brief-conclusion">Brief conclusion</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>Boyer–Moore searches for a pattern by comparing from right to left, which lets it skip parts of the text. This lab uses both shift rules and compares the method with brute force.</p>
+<h2 id="problem-definition">2. Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> a text of length n and a pattern of length m.</li>
+<li><strong>Output:</strong> every index where the pattern occurs, and the comparisons used.</li>
+<li><strong>Constraint:</strong> m ≥ 1. Overlapping matches are included.</li>
+</ul>
+<h2 id="c-code">3. C++ code</h2>
+<details><summary>View boyer_moore.cpp (113 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Boyer-Moore string matching with both shift rules, compared with brute force.</span>
+<span class="c">// Input: the text on the first line, the pattern on the second.</span>
+<span class="k">#include</span> &lt;cstdlib&gt;
+<span class="k">#include</span> &lt;iostream&gt;
+<span class="k">#include</span> &lt;random&gt;
+<span class="k">#include</span> &lt;<span class="k">string</span>&gt;
+<span class="k">#include</span> <span class="s">&quot;common.h&quot;</span>
+<span class="k">using</span> <span class="k">namespace</span> std;
+
+<span class="k">long</span> <span class="k">long</span> comparisons = 0;
+
+<span class="c">// Bad character table: last index of each character, or -1.</span>
+<span class="k">vector</span>&lt;<span class="k">int</span>&gt; lastOccurrence(<span class="k">const</span> <span class="k">string</span>&amp; p) {
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; last(256, -1);
+    <span class="k">for</span> (<span class="k">size_t</span> i = 0; i &lt; p.size(); ++i) last[(unsigned <span class="k">char</span>)p[i]] = i;
+    <span class="k">return</span> last;
+}
+
+<span class="c">// Good suffix table: shift when p[j..] has matched.</span>
+<span class="k">vector</span>&lt;<span class="k">int</span>&gt; goodSuffix(<span class="k">const</span> <span class="k">string</span>&amp; p) {
+    <span class="k">int</span> m = p.size();
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; shift(m + 1, 0), border(m + 1);
+    <span class="k">int</span> i = m, j = m + 1;
+    border[i] = j;
+    <span class="k">while</span> (i &gt; 0) {  <span class="c">// suffix appears again</span>
+        <span class="k">while</span> (j &lt;= m &amp;&amp; p[i - 1] != p[j - 1]) {
+            <span class="k">if</span> (!shift[j]) shift[j] = j - i;
+            j = border[j];
+        }
+        border[--i] = --j;
+    }
+    j = border[0];  <span class="c">// prefix matches part of suffix</span>
+    <span class="k">for</span> (i = 0; i &lt;= m; ++i) {
+        <span class="k">if</span> (!shift[i]) shift[i] = j;
+        <span class="k">if</span> (i == j) j = border[j];
+    }
+    <span class="k">return</span> shift;
+}
+
+<span class="k">vector</span>&lt;<span class="k">int</span>&gt; boyerMoore(<span class="k">const</span> <span class="k">string</span>&amp; t, <span class="k">const</span> <span class="k">string</span>&amp; p, <span class="k">bool</span> trace = <span class="k">false</span>) {
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; found;
+    <span class="k">int</span> n = t.size(), m = p.size();
+    <span class="k">if</span> (m == 0 || m &gt; n) <span class="k">return</span> found;
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; last = lastOccurrence(p), good = goodSuffix(p);
+    <span class="k">int</span> s = 0;  <span class="c">// current shift</span>
+    <span class="k">while</span> (s &lt;= n - m) {
+        <span class="k">int</span> j = m - 1;
+        <span class="k">while</span> (j &gt;= 0 &amp;&amp; (++comparisons, p[j] == t[s + j])) --j;  <span class="c">// right to left</span>
+        <span class="k">if</span> (j &lt; 0) {
+            found.push_back(s);
+            <span class="k">if</span> (trace) cout &lt;&lt; <span class="s">&quot;at &quot;</span> &lt;&lt; s &lt;&lt; <span class="s">&quot;: match, shift &quot;</span> &lt;&lt; good[0] &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+            s += good[0];
+        } <span class="k">else</span> {
+            <span class="k">int</span> bad = j - last[(unsigned <span class="k">char</span>)t[s + j]], suffix = good[j + 1];
+            <span class="k">int</span> shift = max(1, max(bad, suffix));
+            <span class="k">if</span> (trace)
+                cout &lt;&lt; <span class="s">&quot;at &quot;</span> &lt;&lt; s &lt;&lt; <span class="s">&quot;: text &#x27;&quot;</span> &lt;&lt; t[s + j] &lt;&lt; <span class="s">&quot;&#x27; against &#x27;&quot;</span> &lt;&lt; p[j]
+                     &lt;&lt; <span class="s">&quot;&#x27;, bad character &quot;</span> &lt;&lt; bad &lt;&lt; <span class="s">&quot;, good suffix &quot;</span> &lt;&lt; suffix
+                     &lt;&lt; <span class="s">&quot;, shift &quot;</span> &lt;&lt; shift &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+            s += shift;
+        }
+    }
+    <span class="k">return</span> found;
+}
+
+<span class="k">vector</span>&lt;<span class="k">int</span>&gt; bruteForce(<span class="k">const</span> <span class="k">string</span>&amp; t, <span class="k">const</span> <span class="k">string</span>&amp; p) {
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; found;
+    <span class="k">int</span> n = t.size(), m = p.size();
+    <span class="k">if</span> (m == 0) <span class="k">return</span> found;
+    <span class="k">for</span> (<span class="k">int</span> s = 0; s &lt;= n - m; ++s) {
+        <span class="k">int</span> j = 0;
+        <span class="k">while</span> (j &lt; m &amp;&amp; (++comparisons, p[j] == t[s + j])) ++j;
+        <span class="k">if</span> (j == m) found.push_back(s);
+    }
+    <span class="k">return</span> found;
+}
+
+<span class="k">void</span> benchmark() {
+    cout &lt;&lt; <span class="s">&quot;n,brute_ms,bm_ms,brute_comparisons,bm_comparisons\n&quot;</span>;
+    mt19937 rng(42);
+    <span class="k">for</span> (<span class="k">int</span> n : {250000, 500000, 1000000, 2000000, 4000000}) {
+        <span class="k">string</span> t(n, <span class="s">&#x27;a&#x27;</span>);
+        <span class="k">for</span> (<span class="k">char</span>&amp; c : t) c = <span class="s">&#x27;a&#x27;</span> + rng() % 26;
+        <span class="k">string</span> p = t.substr(n - 12);
+        <span class="k">vector</span>&lt;<span class="k">int</span>&gt; a, b;
+        <span class="k">double</span> t1 = medianMs(9, [&amp;] { comparisons = 0; a = bruteForce(t, p); });
+        <span class="k">long</span> <span class="k">long</span> c1 = comparisons;
+        <span class="k">double</span> t2 = medianMs(9, [&amp;] { comparisons = 0; b = boyerMoore(t, p); });
+        <span class="k">if</span> (a != b) { cerr &lt;&lt; <span class="s">&quot;results differ\n&quot;</span>; exit(1); }
+        cout &lt;&lt; n &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t1 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t2 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; c1 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; comparisons &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    }
+}
+
+<span class="k">int</span> main(<span class="k">int</span> argc, <span class="k">char</span>** argv) {
+    <span class="k">string</span> mode = argc &gt; 1 ? argv[1] : <span class="s">&quot;&quot;</span>;
+    <span class="k">if</span> (mode == <span class="s">&quot;bench&quot;</span>) { benchmark(); <span class="k">return</span> 0; }
+
+    <span class="k">string</span> t, p;
+    getline(cin, t);
+    getline(cin, p);
+    <span class="k">for</span> (<span class="k">string</span>* s : {&amp;t, &amp;p}) <span class="k">if</span> (!s-&gt;empty() &amp;&amp; s-&gt;back() == <span class="s">&#x27;\r&#x27;</span>) s-&gt;pop_back();
+    <span class="k">if</span> (p.empty()) { cout &lt;&lt; <span class="s">&quot;Invalid input: the pattern is empty\n&quot;</span>; <span class="k">return</span> 0; }
+
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; a = boyerMoore(t, p, mode == <span class="s">&quot;trace&quot;</span>);
+    <span class="k">long</span> <span class="k">long</span> bm = comparisons;
+    comparisons = 0;
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; b = bruteForce(t, p);
+    cout &lt;&lt; <span class="s">&quot;Matches at:&quot;</span>;
+    <span class="k">for</span> (<span class="k">int</span> s : a) cout &lt;&lt; <span class="s">&quot; &quot;</span> &lt;&lt; s;
+    <span class="k">if</span> (a.empty()) cout &lt;&lt; <span class="s">&quot; none&quot;</span>;
+    cout &lt;&lt; <span class="s">&quot;\nComparisons: Boyer-Moore &quot;</span> &lt;&lt; bm &lt;&lt; <span class="s">&quot;, brute force &quot;</span> &lt;&lt; comparisons &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    cout &lt;&lt; <span class="s">&quot;Same answer as brute force: &quot;</span> &lt;&lt; (a == b ? <span class="s">&quot;yes&quot;</span> : <span class="s">&quot;NO&quot;</span>) &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+}
+</code></pre></details><details><summary>View common.h (38 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Small helpers shared by the six lab programs.</span>
+<span class="k">#pragma</span> once
+<span class="k">#include</span> &lt;algorithm&gt;
+<span class="k">#include</span> &lt;<span class="k">vector</span>&gt;
+
+<span class="k">#ifdef</span> _WIN32
+<span class="c">// High-resolution timer on Windows.</span>
+<span class="k">#ifndef</span> NOMINMAX
+<span class="k">#define</span> NOMINMAX
+<span class="k">#endif</span>
+<span class="k">#define</span> WIN32_LEAN_AND_MEAN
+<span class="k">#include</span> &lt;windows.h&gt;
+inline <span class="k">double</span> nowMs() {
+    LARGE_INTEGER ticks, perSecond;
+    QueryPerformanceCounter(&amp;ticks);
+    QueryPerformanceFrequency(&amp;perSecond);
+    <span class="k">return</span> 1000.0 * ticks.QuadPart / perSecond.QuadPart;
+}
+<span class="k">#else</span>
+<span class="k">#include</span> &lt;chrono&gt;
+inline <span class="k">double</span> nowMs() {
+    <span class="k">using</span> <span class="k">namespace</span> std::chrono;
+    <span class="k">return</span> duration&lt;<span class="k">double</span>, std::milli&gt;(steady_clock::now().time_since_epoch()).count();
+}
+<span class="k">#endif</span>
+
+<span class="c">// Median time of several runs, in milliseconds.</span>
+<span class="k">template</span> &lt;<span class="k">class</span> F&gt;
+<span class="k">double</span> medianMs(<span class="k">int</span> runs, F f) {
+    std::<span class="k">vector</span>&lt;<span class="k">double</span>&gt; t;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; runs; ++i) {
+        <span class="k">double</span> start = nowMs();
+        f();
+        t.push_back(nowMs() - start);
+    }
+    std::sort(t.begin(), t.end());
+    <span class="k">return</span> t[t.size() / 2];
+}
+</code></pre></details>
+<h2 id="dry-run-execution-trace">4. Dry run / execution trace</h2>
+<p>Text: <code>a pattern in plain paper</code>, pattern: <code>paper</code></p>
+<pre tabindex='0'>at 0: text &#x27;t&#x27; against &#x27;r&#x27;, bad character 5, good suffix 1, shift 5
+at 5: text &#x27; &#x27; against &#x27;r&#x27;, bad character 5, good suffix 1, shift 5
+at 10: text &#x27;l&#x27; against &#x27;r&#x27;, bad character 5, good suffix 1, shift 5
+at 15: text &#x27;p&#x27; against &#x27;r&#x27;, bad character 2, good suffix 1, shift 2
+at 17: text &#x27;p&#x27; against &#x27;r&#x27;, bad character 2, good suffix 1, shift 2
+at 19: match, shift 5
+Matches at: 19
+Comparisons: Boyer-Moore 10, brute force 27
+Same answer as brute force: yes</pre>
+<h2 id="test-cases">5. Test cases</h2>
+<div class='scroll'><table><thead><tr><th>No.</th><th>Type</th><th>Input</th><th>Expected and actual output</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>Normal</td><td>paper in a sentence</td><td>Matches at: 19</td><td>Pass</td></tr><tr><td>2</td><td>Boundary</td><td>Pattern longer than the text</td><td>Matches at: none</td><td>Pass</td></tr><tr><td>3</td><td>Special</td><td>abab in abababab</td><td>Matches at: 0 2 4</td><td>Pass</td></tr><tr><td>4</td><td>Special</td><td>Pattern not present</td><td>Matches at: none</td><td>Pass</td></tr></tbody></table></div>
+<h2 id="sample-input-and-output">6. Sample input and output</h2>
+<div class="io"><h3>Normal: one match</h3><div><div><p>Input</p><pre tabindex='0'>a pattern in plain paper
+paper</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Matches at: 19
+Comparisons: Boyer-Moore 10, brute force 27
+Same answer as brute force: yes</pre></div></div></div><div class="io"><h3>Boundary: pattern longer than the text</h3><div><div><p>Input</p><pre tabindex='0'>dfs
+algorithm</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Matches at: none
+Comparisons: Boyer-Moore 0, brute force 0
+Same answer as brute force: yes</pre></div></div></div><div class="io"><h3>Special: overlapping matches</h3><div><div><p>Input</p><pre tabindex='0'>abababab
+abab</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Matches at: 0 2 4
+Comparisons: Boyer-Moore 12, brute force 14
+Same answer as brute force: yes</pre></div></div></div><div class="io"><h3>Special: no match</h3><div><div><p>Input</p><pre tabindex='0'>hubballi dharwad
+belagavi</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Matches at: none
+Comparisons: Boyer-Moore 3, brute force 11
+Same answer as brute force: yes</pre></div></div></div>
+<h2 id="time-and-space-complexity-analysis">7. Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Case</th><th>Boyer–Moore</th><th>Brute force</th></tr></thead>
+<tbody><tr><td>Best search</td><td>About n/m</td><td>Θ(n)</td></tr>
+<tr><td>Worst search</td><td>O(nm)</td><td>O(nm)</td></tr>
+<tr><td>Building tables</td><td>Θ(m + σ), σ = alphabet size</td><td>None</td></tr>
+<tr><td>Extra space</td><td>Θ(m + σ)</td><td>Θ(1)</td></tr></tbody></table></div>
+<h2 id="performance-observation">8. Performance observation</h2>
+<p>Random lowercase text with a 12-letter pattern placed at the end.</p>
+<div class='scroll'><table class='num'><thead><tr><th scope='col'>n</th><th scope='col'>Brute force (ms)</th><th scope='col'>Boyer–Moore (ms)</th><th scope='col'>Brute force comparisons</th><th scope='col'>Boyer–Moore comparisons</th></tr></thead><tbody><tr><td>250,000</td><td>0.33</td><td>0.084</td><td>259,985</td><td>26,269</td></tr><tr><td>500,000</td><td>0.92</td><td>0.15</td><td>519,952</td><td>52,696</td></tr><tr><td>1,000,000</td><td>1.36</td><td>0.30</td><td>1,039,843</td><td>102,729</td></tr><tr><td>2,000,000</td><td>2.72</td><td>0.62</td><td>2,080,299</td><td>210,173</td></tr><tr><td>4,000,000</td><td>5.48</td><td>1.22</td><td>4,159,367</td><td>405,887</td></tr></tbody></table></div><figure class="chart"><div class="legend"><span class="s1">Brute force</span><span class="s2">Boyer–Moore</span></div><svg viewBox="0 0 700 340" role="img" aria-label="Time in milliseconds for Brute force and Boyer–Moore. The table above has the same values."><line class="grid" x1="62" x2="682" y1="288.0" y2="288.0"/><text class="dim" x="52" y="293.0" font-size="14" text-anchor="end">0.01</text><line class="grid" x1="62" x2="682" y1="196.7" y2="196.7"/><text class="dim" x="52" y="201.7" font-size="14" text-anchor="end">0.1</text><line class="grid" x1="62" x2="682" y1="105.3" y2="105.3"/><text class="dim" x="52" y="110.3" font-size="14" text-anchor="end">1</text><line class="grid" x1="62" x2="682" y1="14.0" y2="14.0"/><text class="dim" x="52" y="19.0" font-size="14" text-anchor="end">10</text><text class="dim" x="86.0" y="312" font-size="14" text-anchor="middle">250,000</text><text class="dim" x="229.0" y="312" font-size="14" text-anchor="middle">500,000</text><text class="dim" x="372.0" y="312" font-size="14" text-anchor="middle">1,000,000</text><text class="dim" x="515.0" y="312" font-size="14" text-anchor="middle">2,000,000</text><text class="dim" x="658.0" y="312" font-size="14" text-anchor="middle">4,000,000</text><text class="dim" x="372.0" y="335" font-size="14" text-anchor="middle">Text length n</text><g class="s1"><polyline points="86.0,149.1 229.0,108.4 372.0,93.3 515.0,65.6 658.0,37.9"/><g><title>Brute force, 250,000: 0.33 ms</title><circle class="dot" cx="86.0" cy="149.1" r="5"/><circle class="hit" cx="86.0" cy="149.1" r="14"/></g><g><title>Brute force, 500,000: 0.92 ms</title><circle class="dot" cx="229.0" cy="108.4" r="5"/><circle class="hit" cx="229.0" cy="108.4" r="14"/></g><g><title>Brute force, 1,000,000: 1.36 ms</title><circle class="dot" cx="372.0" cy="93.3" r="5"/><circle class="hit" cx="372.0" cy="93.3" r="14"/></g><g><title>Brute force, 2,000,000: 2.72 ms</title><circle class="dot" cx="515.0" cy="65.6" r="5"/><circle class="hit" cx="515.0" cy="65.6" r="14"/></g><g><title>Brute force, 4,000,000: 5.48 ms</title><circle class="dot" cx="658.0" cy="37.9" r="5"/><circle class="hit" cx="658.0" cy="37.9" r="14"/></g></g><g class="s2"><polyline points="86.0,203.4 229.0,180.1 372.0,153.1 515.0,124.4 658.0,97.5"/><g><title>Boyer–Moore, 250,000: 0.084 ms</title><circle class="dot" cx="86.0" cy="203.4" r="5"/><circle class="hit" cx="86.0" cy="203.4" r="14"/></g><g><title>Boyer–Moore, 500,000: 0.15 ms</title><circle class="dot" cx="229.0" cy="180.1" r="5"/><circle class="hit" cx="229.0" cy="180.1" r="14"/></g><g><title>Boyer–Moore, 1,000,000: 0.30 ms</title><circle class="dot" cx="372.0" cy="153.1" r="5"/><circle class="hit" cx="372.0" cy="153.1" r="14"/></g><g><title>Boyer–Moore, 2,000,000: 0.62 ms</title><circle class="dot" cx="515.0" cy="124.4" r="5"/><circle class="hit" cx="515.0" cy="124.4" r="14"/></g><g><title>Boyer–Moore, 4,000,000: 1.22 ms</title><circle class="dot" cx="658.0" cy="97.5" r="5"/><circle class="hit" cx="658.0" cy="97.5" r="14"/></g></g></svg><figcaption>Time in milliseconds. Each line up the scale is ten times slower than the one below.</figcaption></figure>
+<h2 id="comparison-with-alternative-approach">9. Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Boyer–Moore</th><th>Brute force</th></tr></thead>
+<tbody><tr><td>Direction</td><td>Right to left</td><td>Left to right</td></tr>
+<tr><td>Shift</td><td>Up to m</td><td>Always 1</td></tr>
+<tr><td>Best for</td><td>Long text and pattern</td><td>Short text</td></tr></tbody></table></div>
+<h2 id="brief-conclusion">10. Brief conclusion</h2>
+<ul><li>On 4 million characters, Boyer–Moore made 10 times fewer comparisons and was 4.5 times faster.</li>
+<li>Longer patterns allow longer skips.</li></ul>
+<h2 id="references">References</h2>
+<ul><li>R. S. Boyer and J. S. Moore, “A fast string searching algorithm”, <cite>Communications of the ACM</cite> 20(10), 1977.</li></ul>
+<p class="next"><a href="lab-skip-list.html">Previous: Skip lists</a><a href="theory-boyer-moore.html">Theory: Boyer–Moore</a><a href="lab-tsp.html">Next: TSP</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

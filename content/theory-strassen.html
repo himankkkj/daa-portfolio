@@ -1,0 +1,59 @@
+<h2>Introduction</h2>
+<p>Multiplying two n × n matrices by the definition takes n³ scalar multiplications. In 1969 Volker Strassen showed that 2 × 2 blocks need only seven multiplications instead of eight.</p>
+
+<h2>Description</h2>
+<p>Split each matrix into four blocks of size n/2:</p>
+<pre>A = | a  b |     B = | e  f |
+    | c  d |         | g  h |</pre>
+<p>The direct formulas need eight block products. Strassen’s seven are:</p>
+<pre>M1 = (a + d)(e + h)      M5 = (a + b) h
+M2 = (c + d) e           M6 = (c − a)(e + f)
+M3 = a (f − h)           M7 = (b − d)(g + h)
+M4 = d (g − e)</pre>
+<p>The blocks of the product are sums and differences of these:</p>
+<pre>top left     = M1 + M4 − M5 + M7
+top right    = M3 + M5
+bottom left  = M2 + M4
+bottom right = M1 − M2 + M3 + M6</pre>
+
+<h2>Worked examples</h2>
+<h3>Example 1: a 2 × 2 product</h3>
+{{figure}}
+<h3>Example 2: counting products for 4 × 4</h3>
+<p>A 4 × 4 matrix splits into 2 × 2 blocks. Strassen makes 7 block products, and each of those makes 7 scalar products: 7 × 7 = <strong>49</strong>. The conventional method uses 4³ = <strong>64</strong>. At 1024 × 1024, which is 2<sup>10</sup>, the counts are 7<sup>10</sup> ≈ 282 million against 8<sup>10</sup> ≈ 1074 million.</p>
+<h3>Example 3: a size that is not a power of two</h3>
+<p>A 3 × 3 matrix is padded with a row and a column of zeros to become 4 × 4. Strassen then uses 49 products where the conventional method needs only 27. So the conventional method is better for small sizes.</p>
+
+<h2>Algorithm – pseudocode</h2>
+<pre>STRASSEN(A, B, n)                // n is a power of two
+    if n ≤ cutoff
+        return CONVENTIONAL(A, B, n)
+    split A into a, b, c, d and B into e, f, g, h
+    M1 ← STRASSEN(a + d, e + h, n/2)
+    M2 ← STRASSEN(c + d, e,     n/2)
+    M3 ← STRASSEN(a,     f − h, n/2)
+    M4 ← STRASSEN(d,     g − e, n/2)
+    M5 ← STRASSEN(a + b, h,     n/2)
+    M6 ← STRASSEN(c − a, e + f, n/2)
+    M7 ← STRASSEN(b − d, g + h, n/2)
+    return | M1 + M4 − M5 + M7    M3 + M5           |
+           | M2 + M4              M1 − M2 + M3 + M6 |</pre>
+
+<h2>Time &amp; space complexity analysis</h2>
+<p>Each call makes seven recursive calls on half-size blocks, plus 18 block additions or subtractions that cost Θ(n²):</p>
+<pre>T(n) = 7 T(n/2) + Θ(n²)</pre>
+<p>By the <a href="theory-master-theorem.html">Master Theorem</a>, log<sub>2</sub> 7 ≈ 2.807 is larger than 2, so T(n) = <strong>Θ(n<sup>2.807</sup>)</strong> in every case. Extra space is <strong>Θ(n²)</strong>.</p>
+
+<h2>Applications</h2>
+<ul>
+  <li>Multiplying large dense matrices in scientific computing.</li>
+  <li>Matrix inversion and determinants.</li>
+  <li>Exact integer matrix arithmetic.</li>
+</ul>
+
+<h2>References</h2>
+<ul>
+  <li>V. Strassen, “Gaussian elimination is not optimal”, <cite>Numerische Mathematik</cite> 13, 1969.</li>
+  <li>T. H. Cormen et al., <cite>Introduction to Algorithms</cite>, chapter on divide and conquer.</li>
+  <li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>, chapter on divide and conquer.</li>
+</ul>

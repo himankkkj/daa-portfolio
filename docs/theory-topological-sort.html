@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topological sorting with DFS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html" aria-current=page>Theory</a><a href="lab.html">Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Theory topics"><a href="theory.html">All topics</a><a href="theory-master-theorem.html">Master Theorem</a><a href="theory-strassen.html">Strassen</a><a href="theory-combinatorial.html">Combinatorial</a><a href="theory-topological-sort.html" aria-current=page>Topological sort</a><a href="theory-skip-list.html">Skip lists</a><a href="theory-boyer-moore.html">Boyer–Moore</a><a href="theory-tsp.html">TSP</a></nav><h1>Topological sorting with DFS</h1><p>Order tasks so that each one comes after everything it depends on.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#description">Description</a></li><li><a href="#worked-examples">Worked examples</a></li><li><a href="#algorithm-pseudocode">Algorithm – pseudocode</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#applications">Applications</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>Some tasks must wait for others: a course for its prerequisites, a program for the files it includes. Draw an arrow from each task to the ones that wait for it. A topological order lists the tasks so that every arrow points forwards.</p>
+
+<h2 id="description">2. Description</h2>
+<p>An order exists exactly when the graph has no directed cycle. Such a graph is a directed acyclic graph, or DAG.</p>
+<p>Run DFS and note when each vertex finishes. For an edge u → v in a DAG, v finishes before u, so the reverse of the finishing order is a topological order. Each vertex has a colour:</p>
+<ul>
+  <li><strong>White:</strong> not visited yet.</li>
+  <li><strong>Grey:</strong> on the current path, started but not finished. Reaching a grey vertex again means there is a cycle.</li>
+  <li><strong>Black:</strong> finished.</li>
+</ul>
+
+<h2 id="worked-examples">3. Worked examples</h2>
+<h3>Example 1: six tasks</h3>
+<figure class="diagram"><svg viewBox="0 0 470 170" role="img" aria-label="Directed graph of six tasks"><path class="el " d="M60.0 40.0L148.0 40.0M148.0 40.0L139.0 35.0M148.0 40.0L139.0 45.0"/><path class="el " d="M56.4 51.4L151.9 117.5M151.9 117.5L147.4 108.2M151.9 117.5L141.7 116.5"/><path class="el " d="M60.0 130.0L148.0 130.0M148.0 130.0L139.0 125.0M148.0 130.0L139.0 135.0"/><path class="el " d="M188.9 46.5L279.2 77.8M279.2 77.8L272.3 70.1M279.2 77.8L269.1 79.6"/><path class="el " d="M188.9 123.5L279.2 92.2M279.2 92.2L269.1 90.4M279.2 92.2L272.3 99.9"/><path class="el " d="M320.0 85.0L408.0 85.0M408.0 85.0L399.0 80.0M408.0 85.0L399.0 90.0"/><g class="el "><circle cx="40" cy="40" r="20"/><text x="40" y="46" font-size="17" text-anchor="middle">A</text></g><g class="el "><circle cx="40" cy="130" r="20"/><text x="40" y="136" font-size="17" text-anchor="middle">B</text></g><g class="el "><circle cx="170" cy="40" r="20"/><text x="170" y="46" font-size="17" text-anchor="middle">C</text></g><g class="el "><circle cx="170" cy="130" r="20"/><text x="170" y="136" font-size="17" text-anchor="middle">D</text></g><g class="el "><circle cx="300" cy="85" r="20"/><text x="300" y="91" font-size="17" text-anchor="middle">E</text></g><g class="el "><circle cx="430" cy="85" r="20"/><text x="430" y="91" font-size="17" text-anchor="middle">F</text></g></svg></figure><ol><li>Start at A and go A → C → E → F. F has no outgoing edges, so F finishes first, then E, then C.</li><li>Back at A, visit D. Its neighbour E is already finished, so D finishes, then A.</li><li>Start again at B. D is already finished, so B finishes.</li><li>Finishing order: F, E, C, D, A, B. Reversed: <strong>B, A, D, C, E, F</strong>.</li></ol>
+<p>Check: A comes before C and D, B before D, C and D before E, and E before F.</p>
+<h3>Example 2: a graph with a cycle</h3>
+<p>Take edges P → Q, Q → R and R → P. The search goes P, Q, R, all grey. R points to P, which is grey. The cycle is P → Q → R → P, so there is <strong>no valid order</strong>: each task waits for another.</p>
+<h3>Example 3: more than one right answer</h3>
+<p>Suppose Programming must come before Data Structures, Data Structures before Algorithms, and Discrete Maths before Algorithms. Programming, Discrete Maths, Data Structures, Algorithms is valid. So is Discrete Maths, Programming, Data Structures, Algorithms.</p>
+
+<h2 id="algorithm-pseudocode">4. Algorithm – pseudocode</h2>
+<pre>TOPOLOGICAL-SORT(G)
+    colour every vertex WHITE
+    order ← empty list
+    for each vertex s in G
+        if s is WHITE    VISIT(s)
+    return order
+
+VISIT(u)
+    colour u GREY
+    for each edge u → v
+        if v is GREY     stop: "cycle found"
+        if v is WHITE    VISIT(v)
+    colour u BLACK
+    add u to the front of order</pre>
+
+<h2 id="time-and-space-complexity-analysis">5. Time &amp; space complexity analysis</h2>
+<ul>
+  <li><strong>Time: Θ(V + E)</strong> with adjacency lists. Each vertex is visited once and each edge is examined once. With an adjacency matrix it is Θ(V²).</li>
+  <li><strong>Space: Θ(V)</strong> beyond the graph, for the colours, the result and the search stack.</li>
+</ul>
+
+<h2 id="applications">6. Applications</h2>
+<ul>
+  <li>Build tools that compile files in dependency order.</li>
+  <li>Package managers that install libraries before the programs using them.</li>
+  <li>Spreadsheets that recalculate cells after the cells they refer to.</li>
+  <li>Planning a degree around prerequisites.</li>
+  <li>Shortest and longest paths in a DAG, in linear time.</li>
+</ul>
+
+<h2 id="references">References</h2>
+<ul>
+  <li>T. H. Cormen et al., <cite>Introduction to Algorithms</cite>, section on topological sort.</li>
+  <li>A. B. Kahn, “Topological sorting of large networks”, <cite>Communications of the ACM</cite> 5(11), 1962.</li>
+  <li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>, section on topological sorting.</li>
+</ul>
+<p class="next"><a href="theory-combinatorial.html">Previous: Combinatorial</a><a href="lab-topological-sort.html">Lab: Topological sort</a><a href="theory-skip-list.html">Next: Skip lists</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

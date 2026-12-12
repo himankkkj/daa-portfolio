@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skip lists lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html">Theory</a><a href="lab.html" aria-current=page>Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Lab topics"><a href="lab.html">All labs</a><a href="lab-strassen.html">Strassen</a><a href="lab-combinatorial.html">Combinatorial</a><a href="lab-topological-sort.html">Topological sort</a><a href="lab-skip-list.html" aria-current=page>Skip lists</a><a href="lab-boyer-moore.html">Boyer–Moore</a><a href="lab-tsp.html">TSP</a></nav><h1>Skip lists</h1><p>Compared with the red-black tree behind std::set.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#problem-definition">Problem definition</a></li><li><a href="#c-code">C++ code</a></li><li><a href="#dry-run-execution-trace">Dry run / execution trace</a></li><li><a href="#test-cases">Test cases</a></li><li><a href="#sample-input-and-output">Sample input and output</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#performance-observation">Performance observation</a></li><li><a href="#comparison-with-alternative-approach">Comparison with alternative approach</a></li><li><a href="#brief-conclusion">Brief conclusion</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>A skip list keeps keys sorted using several levels of linked lists, with levels chosen by coin flips. This lab implements insert, search and delete, and compares the speed with <code>std::set</code>.</p>
+<h2 id="problem-definition">2. Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> commands <code>I key</code> (insert), <code>S key</code> (search), <code>D key</code> (delete) and <code>P</code> (print).</li>
+<li><strong>Output:</strong> the result of each command.</li>
+<li><strong>Constraints:</strong> at most 20 levels, p = ½, no duplicate keys.</li>
+</ul>
+<h2 id="c-code">3. C++ code</h2>
+<details><summary>View skip_list.cpp (133 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Skip list with insert, search and erase, compared with std::set.</span>
+<span class="c">// Input: one command per line: I key, S key, D key, or P to print every level.</span>
+<span class="k">#include</span> &lt;cstdlib&gt;
+<span class="k">#include</span> &lt;iostream&gt;
+<span class="k">#include</span> &lt;random&gt;
+<span class="k">#include</span> &lt;set&gt;
+<span class="k">#include</span> &lt;<span class="k">string</span>&gt;
+<span class="k">#include</span> <span class="s">&quot;common.h&quot;</span>
+<span class="k">using</span> <span class="k">namespace</span> std;
+
+<span class="k">class</span> SkipList {
+    <span class="k">static</span> <span class="k">const</span> <span class="k">int</span> MAX_LEVEL = 20;
+
+    <span class="k">struct</span> Node {
+        <span class="k">int</span> key;
+        <span class="k">vector</span>&lt;Node*&gt; next;
+        Node(<span class="k">int</span> k, <span class="k">int</span> height) : key(k), next(height, <span class="k">nullptr</span>) {}
+    };
+
+    Node head{0, MAX_LEVEL};
+    <span class="k">int</span> levels = 1;
+    mt19937 rng{336};  <span class="c">// fixed seed</span>
+
+    <span class="k">int</span> randomHeight() {  <span class="c">// coin flips</span>
+        <span class="k">int</span> h = 1;
+        <span class="k">while</span> (h &lt; MAX_LEVEL &amp;&amp; (rng() &amp; 1)) ++h;
+        <span class="k">return</span> h;
+    }
+
+    <span class="c">// before[i] = last node on level i with a smaller key</span>
+    Node* descend(<span class="k">int</span> key, Node** before, <span class="k">bool</span> trace = <span class="k">false</span>) {
+        Node* x = &amp;head;
+        <span class="k">for</span> (<span class="k">int</span> i = levels - 1; i &gt;= 0; --i) {
+            <span class="k">while</span> (x-&gt;next[i] &amp;&amp; x-&gt;next[i]-&gt;key &lt; key) {
+                x = x-&gt;next[i];
+                <span class="k">if</span> (trace) cout &lt;&lt; <span class="s">&quot;  level &quot;</span> &lt;&lt; i &lt;&lt; <span class="s">&quot;: move right to &quot;</span> &lt;&lt; x-&gt;key &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+            }
+            <span class="k">if</span> (trace) {
+                cout &lt;&lt; <span class="s">&quot;  level &quot;</span> &lt;&lt; i &lt;&lt; <span class="s">&quot;: next is &quot;</span>;
+                <span class="k">if</span> (x-&gt;next[i]) cout &lt;&lt; x-&gt;next[i]-&gt;key; <span class="k">else</span> cout &lt;&lt; <span class="s">&quot;end&quot;</span>;
+                cout &lt;&lt; (i ? <span class="s">&quot;, go down\n&quot;</span> : <span class="s">&quot;, stop\n&quot;</span>);
+            }
+            before[i] = x;
+        }
+        <span class="k">return</span> x-&gt;next[0];
+    }
+
+<span class="k">public</span>:
+    SkipList() = <span class="k">default</span>;
+    SkipList(<span class="k">const</span> SkipList&amp;) = <span class="k">delete</span>;
+    SkipList&amp; <span class="k">operator</span>=(<span class="k">const</span> SkipList&amp;) = <span class="k">delete</span>;
+    ~SkipList() {
+        <span class="k">for</span> (Node* x = head.next[0]; x;) { Node* n = x-&gt;next[0]; <span class="k">delete</span> x; x = n; }
+    }
+
+    <span class="k">bool</span> contains(<span class="k">int</span> key, <span class="k">bool</span> trace = <span class="k">false</span>) {
+        Node* before[MAX_LEVEL];
+        Node* x = descend(key, before, trace);
+        <span class="k">return</span> x &amp;&amp; x-&gt;key == key;
+    }
+
+    <span class="k">bool</span> insert(<span class="k">int</span> key) {
+        Node* before[MAX_LEVEL];
+        Node* x = descend(key, before);
+        <span class="k">if</span> (x &amp;&amp; x-&gt;key == key) <span class="k">return</span> <span class="k">false</span>;  <span class="c">// no duplicates</span>
+        <span class="k">int</span> h = randomHeight();
+        <span class="k">while</span> (levels &lt; h) before[levels++] = &amp;head;
+        Node* n = <span class="k">new</span> Node(key, h);
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; h; ++i) {  <span class="c">// link on each level</span>
+            n-&gt;next[i] = before[i]-&gt;next[i];
+            before[i]-&gt;next[i] = n;
+        }
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    <span class="k">bool</span> erase(<span class="k">int</span> key) {
+        Node* before[MAX_LEVEL];
+        Node* x = descend(key, before);
+        <span class="k">if</span> (!x || x-&gt;key != key) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">for</span> (<span class="k">size_t</span> i = 0; i &lt; x-&gt;next.size(); ++i) before[i]-&gt;next[i] = x-&gt;next[i];
+        <span class="k">delete</span> x;
+        <span class="k">while</span> (levels &gt; 1 &amp;&amp; !head.next[levels - 1]) --levels;
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    <span class="k">void</span> print() {
+        <span class="k">for</span> (<span class="k">int</span> i = levels - 1; i &gt;= 0; --i) {
+            cout &lt;&lt; <span class="s">&quot;L&quot;</span> &lt;&lt; i &lt;&lt; <span class="s">&quot;:&quot;</span>;
+            <span class="k">for</span> (Node* x = head.next[i]; x; x = x-&gt;next[i]) cout &lt;&lt; <span class="s">&quot; &quot;</span> &lt;&lt; x-&gt;key;
+            cout &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+        }
+    }
+};
+
+<span class="k">void</span> benchmark() {
+    cout &lt;&lt; <span class="s">&quot;n,skip_search_ms,set_search_ms,skip_insert_ms,set_insert_ms\n&quot;</span>;
+    mt19937 rng(42);
+    <span class="k">for</span> (<span class="k">int</span> n : {10000, 20000, 40000, 80000, 160000}) {
+        <span class="k">vector</span>&lt;<span class="k">int</span>&gt; keys(n), queries(n);
+        <span class="k">for</span> (<span class="k">int</span>&amp; k : keys) k = rng() % (4 * n);
+        <span class="k">for</span> (<span class="k">int</span>&amp; q : queries) q = rng() % (4 * n);
+        <span class="k">double</span> si = medianMs(5, [&amp;] { SkipList s; <span class="k">for</span> (<span class="k">int</span> k : keys) s.insert(k); });
+        <span class="k">double</span> ti = medianMs(5, [&amp;] { set&lt;<span class="k">int</span>&gt; s; <span class="k">for</span> (<span class="k">int</span> k : keys) s.insert(k); });
+        SkipList a;
+        set&lt;<span class="k">int</span>&gt; b;
+        <span class="k">for</span> (<span class="k">int</span> k : keys) { a.insert(k); b.insert(k); }
+        <span class="k">int</span> hitA = 0, hitB = 0;
+        <span class="k">double</span> ss = medianMs(5, [&amp;] { hitA = 0; <span class="k">for</span> (<span class="k">int</span> q : queries) hitA += a.contains(q); });
+        <span class="k">double</span> ts = medianMs(5, [&amp;] { hitB = 0; <span class="k">for</span> (<span class="k">int</span> q : queries) hitB += b.count(q); });
+        <span class="k">if</span> (hitA != hitB) { cerr &lt;&lt; <span class="s">&quot;results differ\n&quot;</span>; exit(1); }
+        cout &lt;&lt; n &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; ss &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; ts &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; si &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; ti &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    }
+}
+
+<span class="k">int</span> main(<span class="k">int</span> argc, <span class="k">char</span>** argv) {
+    <span class="k">string</span> mode = argc &gt; 1 ? argv[1] : <span class="s">&quot;&quot;</span>;
+    <span class="k">if</span> (mode == <span class="s">&quot;bench&quot;</span>) { benchmark(); <span class="k">return</span> 0; }
+
+    SkipList s;
+    <span class="k">char</span> op;
+    <span class="k">int</span> key;
+    <span class="k">while</span> (cin &gt;&gt; op) {
+        <span class="k">if</span> (op == <span class="s">&#x27;P&#x27;</span>) { s.print(); <span class="k">continue</span>; }
+        <span class="k">if</span> (!(cin &gt;&gt; key)) { cout &lt;&lt; <span class="s">&quot;Missing key\n&quot;</span>; <span class="k">return</span> 0; }
+        <span class="k">if</span> (op == <span class="s">&#x27;I&#x27;</span>) cout &lt;&lt; <span class="s">&quot;insert &quot;</span> &lt;&lt; key &lt;&lt; <span class="s">&quot;: &quot;</span> &lt;&lt; (s.insert(key) ? <span class="s">&quot;added&quot;</span> : <span class="s">&quot;already present&quot;</span>) &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+        <span class="k">else</span> <span class="k">if</span> (op == <span class="s">&#x27;D&#x27;</span>) cout &lt;&lt; <span class="s">&quot;erase &quot;</span> &lt;&lt; key &lt;&lt; <span class="s">&quot;: &quot;</span> &lt;&lt; (s.erase(key) ? <span class="s">&quot;removed&quot;</span> : <span class="s">&quot;not found&quot;</span>) &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+        <span class="k">else</span> <span class="k">if</span> (op == <span class="s">&#x27;S&#x27;</span>) {
+            <span class="k">if</span> (mode == <span class="s">&quot;trace&quot;</span>) cout &lt;&lt; <span class="s">&quot;searching &quot;</span> &lt;&lt; key &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+            <span class="k">bool</span> found = s.contains(key, mode == <span class="s">&quot;trace&quot;</span>);
+            cout &lt;&lt; <span class="s">&quot;search &quot;</span> &lt;&lt; key &lt;&lt; <span class="s">&quot;: &quot;</span> &lt;&lt; (found ? <span class="s">&quot;found&quot;</span> : <span class="s">&quot;not found&quot;</span>) &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+        } <span class="k">else</span> cout &lt;&lt; <span class="s">&quot;Unknown command &quot;</span> &lt;&lt; op &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    }
+}
+</code></pre></details><details><summary>View common.h (38 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Small helpers shared by the six lab programs.</span>
+<span class="k">#pragma</span> once
+<span class="k">#include</span> &lt;algorithm&gt;
+<span class="k">#include</span> &lt;<span class="k">vector</span>&gt;
+
+<span class="k">#ifdef</span> _WIN32
+<span class="c">// High-resolution timer on Windows.</span>
+<span class="k">#ifndef</span> NOMINMAX
+<span class="k">#define</span> NOMINMAX
+<span class="k">#endif</span>
+<span class="k">#define</span> WIN32_LEAN_AND_MEAN
+<span class="k">#include</span> &lt;windows.h&gt;
+inline <span class="k">double</span> nowMs() {
+    LARGE_INTEGER ticks, perSecond;
+    QueryPerformanceCounter(&amp;ticks);
+    QueryPerformanceFrequency(&amp;perSecond);
+    <span class="k">return</span> 1000.0 * ticks.QuadPart / perSecond.QuadPart;
+}
+<span class="k">#else</span>
+<span class="k">#include</span> &lt;chrono&gt;
+inline <span class="k">double</span> nowMs() {
+    <span class="k">using</span> <span class="k">namespace</span> std::chrono;
+    <span class="k">return</span> duration&lt;<span class="k">double</span>, std::milli&gt;(steady_clock::now().time_since_epoch()).count();
+}
+<span class="k">#endif</span>
+
+<span class="c">// Median time of several runs, in milliseconds.</span>
+<span class="k">template</span> &lt;<span class="k">class</span> F&gt;
+<span class="k">double</span> medianMs(<span class="k">int</span> runs, F f) {
+    std::<span class="k">vector</span>&lt;<span class="k">double</span>&gt; t;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; runs; ++i) {
+        <span class="k">double</span> start = nowMs();
+        f();
+        t.push_back(nowMs() - start);
+    }
+    std::sort(t.begin(), t.end());
+    <span class="k">return</span> t[t.size() / 2];
+}
+</code></pre></details>
+<h2 id="dry-run-execution-trace">4. Dry run / execution trace</h2>
+<p>Insert 12, 25, 7, 31, 19, 44, 38, then search for 38.</p>
+<pre tabindex='0'>insert 12: added
+insert 25: added
+insert 7: added
+insert 31: added
+insert 19: added
+insert 44: added
+insert 38: added
+L2: 25
+L1: 12 25 38
+L0: 7 12 19 25 31 38 44
+searching 38
+  level 2: move right to 25
+  level 2: next is end, go down
+  level 1: next is 38, go down
+  level 0: move right to 31
+  level 0: next is 38, stop
+search 38: found</pre>
+<h2 id="test-cases">5. Test cases</h2>
+<div class='scroll'><table><thead><tr><th>No.</th><th>Type</th><th>Input</th><th>Expected and actual output</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>Normal</td><td>Insert 5 keys, search and delete 25</td><td>search 25: found erase 25: removed search 25: not found</td><td>Pass</td></tr><tr><td>2</td><td>Boundary</td><td>Empty list, then one key</td><td>search 5: not found</td><td>Pass</td></tr><tr><td>3</td><td>Special</td><td>Duplicate and negative keys</td><td>insert 10: already present</td><td>Pass</td></tr></tbody></table></div>
+<h2 id="sample-input-and-output">6. Sample input and output</h2>
+<div class="io"><h3>Normal: insert, search, erase</h3><div><div><p>Input</p><pre tabindex='0'>I 12
+I 25
+I 7
+I 31
+I 19
+S 25
+D 25
+S 25
+P</pre></div><div class="out"><p>Output</p><pre tabindex='0'>insert 12: added
+insert 25: added
+insert 7: added
+insert 31: added
+insert 19: added
+search 25: found
+erase 25: removed
+search 25: not found
+L1: 12
+L0: 7 12 19 31</pre></div></div></div><div class="io"><h3>Boundary: empty list and single key</h3><div><div><p>Input</p><pre tabindex='0'>S 5
+D 5
+I 5
+D 5
+S 5</pre></div><div class="out"><p>Output</p><pre tabindex='0'>search 5: not found
+erase 5: not found
+insert 5: added
+erase 5: removed
+search 5: not found</pre></div></div></div><div class="io"><h3>Special: duplicate and negative keys</h3><div><div><p>Input</p><pre tabindex='0'>I 10
+I 10
+I -4
+I 0
+P</pre></div><div class="out"><p>Output</p><pre tabindex='0'>insert 10: added
+insert 10: already present
+insert -4: added
+insert 0: added
+L2: -4
+L1: -4 10
+L0: -4 0 10</pre></div></div></div>
+<h2 id="time-and-space-complexity-analysis">7. Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Operation</th><th>Average</th><th>Worst</th></tr></thead>
+<tbody><tr><td>Search, insert, delete</td><td>O(log n)</td><td>O(n)</td></tr>
+<tr><td>Space</td><td>O(n)</td><td>O(n · max level)</td></tr></tbody></table></div>
+<h2 id="performance-observation">8. Performance observation</h2>
+<p>n random inserts, then n random searches. The graph shows searching.</p>
+<div class='scroll'><table class='num'><thead><tr><th scope='col'>n</th><th scope='col'>Skip list search (ms)</th><th scope='col'>std::set search (ms)</th><th scope='col'>Skip list insert (ms)</th><th scope='col'>std::set insert (ms)</th></tr></thead><tbody><tr><td>10,000</td><td>0.97</td><td>0.54</td><td>3.76</td><td>2.31</td></tr><tr><td>20,000</td><td>2.46</td><td>1.45</td><td>4.27</td><td>2.49</td></tr><tr><td>40,000</td><td>7.66</td><td>3.18</td><td>11.1</td><td>7.11</td></tr><tr><td>80,000</td><td>15.3</td><td>8.09</td><td>23.8</td><td>12.4</td></tr><tr><td>160,000</td><td>43.0</td><td>23.0</td><td>66.9</td><td>29.7</td></tr></tbody></table></div><figure class="chart"><div class="legend"><span class="s1">Skip list</span><span class="s2">std::set</span></div><svg viewBox="0 0 700 340" role="img" aria-label="Time in milliseconds for Skip list and std::set. The table above has the same values."><line class="grid" x1="62" x2="682" y1="288.0" y2="288.0"/><text class="dim" x="52" y="293.0" font-size="14" text-anchor="end">0.1</text><line class="grid" x1="62" x2="682" y1="196.7" y2="196.7"/><text class="dim" x="52" y="201.7" font-size="14" text-anchor="end">1</text><line class="grid" x1="62" x2="682" y1="105.3" y2="105.3"/><text class="dim" x="52" y="110.3" font-size="14" text-anchor="end">10</text><line class="grid" x1="62" x2="682" y1="14.0" y2="14.0"/><text class="dim" x="52" y="19.0" font-size="14" text-anchor="end">100</text><text class="dim" x="86.0" y="312" font-size="14" text-anchor="middle">10,000</text><text class="dim" x="229.0" y="312" font-size="14" text-anchor="middle">20,000</text><text class="dim" x="372.0" y="312" font-size="14" text-anchor="middle">40,000</text><text class="dim" x="515.0" y="312" font-size="14" text-anchor="middle">80,000</text><text class="dim" x="658.0" y="312" font-size="14" text-anchor="middle">160,000</text><text class="dim" x="372.0" y="335" font-size="14" text-anchor="middle">Number of keys n (and n searches)</text><g class="s1"><polyline points="86.0,198.0 229.0,160.9 372.0,115.9 515.0,88.4 658.0,47.4"/><g><title>Skip list, 10,000: 0.97 ms</title><circle class="dot" cx="86.0" cy="198.0" r="5"/><circle class="hit" cx="86.0" cy="198.0" r="14"/></g><g><title>Skip list, 20,000: 2.46 ms</title><circle class="dot" cx="229.0" cy="160.9" r="5"/><circle class="hit" cx="229.0" cy="160.9" r="14"/></g><g><title>Skip list, 40,000: 7.66 ms</title><circle class="dot" cx="372.0" cy="115.9" r="5"/><circle class="hit" cx="372.0" cy="115.9" r="14"/></g><g><title>Skip list, 80,000: 15.3 ms</title><circle class="dot" cx="515.0" cy="88.4" r="5"/><circle class="hit" cx="515.0" cy="88.4" r="14"/></g><g><title>Skip list, 160,000: 43.0 ms</title><circle class="dot" cx="658.0" cy="47.4" r="5"/><circle class="hit" cx="658.0" cy="47.4" r="14"/></g></g><g class="s2"><polyline points="86.0,220.8 229.0,182.0 372.0,150.8 515.0,113.7 658.0,72.3"/><g><title>std::set, 10,000: 0.54 ms</title><circle class="dot" cx="86.0" cy="220.8" r="5"/><circle class="hit" cx="86.0" cy="220.8" r="14"/></g><g><title>std::set, 20,000: 1.45 ms</title><circle class="dot" cx="229.0" cy="182.0" r="5"/><circle class="hit" cx="229.0" cy="182.0" r="14"/></g><g><title>std::set, 40,000: 3.18 ms</title><circle class="dot" cx="372.0" cy="150.8" r="5"/><circle class="hit" cx="372.0" cy="150.8" r="14"/></g><g><title>std::set, 80,000: 8.09 ms</title><circle class="dot" cx="515.0" cy="113.7" r="5"/><circle class="hit" cx="515.0" cy="113.7" r="14"/></g><g><title>std::set, 160,000: 23.0 ms</title><circle class="dot" cx="658.0" cy="72.3" r="5"/><circle class="hit" cx="658.0" cy="72.3" r="14"/></g></g></svg><figcaption>Time in milliseconds. Each line up the scale is ten times slower than the one below.</figcaption></figure>
+<h2 id="comparison-with-alternative-approach">9. Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Skip list</th><th>std::set (red-black tree)</th></tr></thead>
+<tbody><tr><td>Balancing</td><td>Coin flips</td><td>Rotations and recolouring</td></tr>
+<tr><td>Worst case</td><td>O(n), very unlikely</td><td>O(log n)</td></tr>
+<tr><td>Writing it yourself</td><td>Simpler</td><td>Harder</td></tr></tbody></table></div>
+<h2 id="brief-conclusion">10. Brief conclusion</h2>
+<ul><li>At n = 160,000, <code>std::set</code> searched 1.9 times faster.</li>
+<li>The skip list is easier to write, but the same O(log n) does not mean the same speed.</li></ul>
+<h2 id="references">References</h2>
+<ul><li>W. Pugh, “Skip lists: a probabilistic alternative to balanced trees”, <cite>Communications of the ACM</cite> 33(6), 1990.</li></ul>
+<p class="next"><a href="lab-topological-sort.html">Previous: Topological sort</a><a href="theory-skip-list.html">Theory: Skip lists</a><a href="lab-boyer-moore.html">Next: Boyer–Moore</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

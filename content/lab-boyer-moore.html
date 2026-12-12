@@ -1,0 +1,38 @@
+<h2>Introduction</h2>
+<p>Boyer–Moore searches for a pattern by comparing from right to left, which lets it skip parts of the text. This lab uses both shift rules and compares the method with brute force.</p>
+<h2>Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> a text of length n and a pattern of length m.</li>
+<li><strong>Output:</strong> every index where the pattern occurs, and the comparisons used.</li>
+<li><strong>Constraint:</strong> m ≥ 1. Overlapping matches are included.</li>
+</ul>
+<h2>C++ code</h2>
+{{code}}
+<h2>Dry run / execution trace</h2>
+<p>Text: <code>a pattern in plain paper</code>, pattern: <code>paper</code></p>
+{{trace}}
+<h2>Test cases</h2>
+{{tests|Normal|paper in a sentence|Matches at: 19|Boundary|Pattern longer than the text|Matches at: none|Special|abab in abababab|Matches at: 0 2 4|Special|Pattern not present|Matches at: none}}
+<h2>Sample input and output</h2>
+{{io}}
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Case</th><th>Boyer–Moore</th><th>Brute force</th></tr></thead>
+<tbody><tr><td>Best search</td><td>About n/m</td><td>Θ(n)</td></tr>
+<tr><td>Worst search</td><td>O(nm)</td><td>O(nm)</td></tr>
+<tr><td>Building tables</td><td>Θ(m + σ), σ = alphabet size</td><td>None</td></tr>
+<tr><td>Extra space</td><td>Θ(m + σ)</td><td>Θ(1)</td></tr></tbody></table></div>
+<h2>Performance observation</h2>
+<p>Random lowercase text with a 12-letter pattern placed at the end.</p>
+{{bench}}
+<h2>Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Boyer–Moore</th><th>Brute force</th></tr></thead>
+<tbody><tr><td>Direction</td><td>Right to left</td><td>Left to right</td></tr>
+<tr><td>Shift</td><td>Up to m</td><td>Always 1</td></tr>
+<tr><td>Best for</td><td>Long text and pattern</td><td>Short text</td></tr></tbody></table></div>
+<h2>Brief conclusion</h2>
+<ul><li>On 4 million characters, Boyer–Moore made {{x:-1,3,4}} times fewer comparisons and was {{x:-1,1,2}} times faster.</li>
+<li>Longer patterns allow longer skips.</li></ul>
+<h2>References</h2>
+<ul><li>R. S. Boyer and J. S. Moore, “A fast string searching algorithm”, <cite>Communications of the ACM</cite> 20(10), 1977.</li></ul>

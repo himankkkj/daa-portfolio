@@ -1,0 +1,40 @@
+<h2>Introduction</h2>
+<p>This lab generates all permutations, combinations and subsets of n items. It also compares two ways of visiting subsets: Gray code order and counting order.</p>
+<h2>Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> n and k.</li>
+<li><strong>Output:</strong> all permutations of 1 to n, all k-combinations and all subsets, with counts.</li>
+<li><strong>Constraints:</strong> 1 ≤ n ≤ 8 and 0 ≤ k ≤ n.</li>
+</ul>
+<h2>C++ code</h2>
+{{code}}
+<h2>Dry run / execution trace</h2>
+<p>n = 3, k = 2</p>
+{{trace}}
+<p>Each step adds or removes exactly one item.</p>
+<h2>Test cases</h2>
+{{tests|Normal|n = 3, k = 2|count = 6|Boundary|n = 1, k = 1|count = 1|Special|n = 2, k = 0|Combinations of 2 choose 0: {} count = 1|Invalid|n = 3, k = 5|Invalid input}}
+<h2>Sample input and output</h2>
+{{io}}
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Task</th><th>Time</th><th>Extra space</th></tr></thead>
+<tbody><tr><td>All permutations</td><td>Θ(n!), or Θ(n · n!) with printing</td><td>Θ(1)</td></tr>
+<tr><td>All k-combinations</td><td>O(k · C(n, k))</td><td>Θ(1)</td></tr>
+<tr><td>Subset sums, Gray code</td><td>Θ(2<sup>n</sup>)</td><td>Θ(1)</td></tr>
+<tr><td>Subset sums, counting</td><td>Θ(n 2<sup>n</sup>)</td><td>Θ(1)</td></tr></tbody></table></div>
+<h2>Performance observation</h2>
+<p>Time to add up the weights of all 2<sup>n</sup> subsets.</p>
+{{bench}}
+<h2>Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Gray code</th><th>Counting order</th></tr></thead>
+<tbody><tr><td>Change per step</td><td>One item</td><td>Up to n items</td></tr>
+<tr><td>Work per subset sum</td><td>Θ(1)</td><td>Θ(n)</td></tr>
+<tr><td>Jump to any subset</td><td>Needs a conversion</td><td>Direct</td></tr></tbody></table></div>
+<h2>Brief conclusion</h2>
+<ul><li>At n = 24, Gray code was {{x:-1,1,2}} times faster.</li>
+<li>Both still visit 2<sup>n</sup> subsets, so they suit small n only.</li></ul>
+<h2>References</h2>
+<ul><li>D. E. Knuth, <cite>The Art of Computer Programming</cite>, volume 4A.</li>
+<li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>.</li></ul>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theory topics</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html" aria-current=page>Theory</a><a href="lab.html">Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><h1>Theory</h1><p>Seven self-study topics. Each page explains the idea, works through examples, and gives the pseudocode and its cost.</p></div></div><div class="wrap"><ul class="topics"><li><a href="theory-master-theorem.html"><strong>Master Theorem</strong><span>Read the running time of a divide-and-conquer algorithm straight from its recurrence.</span><span class="cost">three cases</span></a></li><li><a href="theory-strassen.html"><strong>Strassen’s matrix multiplication</strong><span>Multiply two matrices with seven block products instead of eight.</span><span class="cost">Θ(n<sup>2.807</sup>)</span></a></li><li><a href="theory-combinatorial.html"><strong>Generating combinatorial objects</strong><span>List every permutation, combination or subset once, with no repeats.</span><span class="cost">n!, C(n,k), 2<sup>n</sup></span></a></li><li><a href="theory-topological-sort.html"><strong>Topological sorting with DFS</strong><span>Order tasks so that each one comes after everything it depends on.</span><span class="cost">Θ(V + E)</span></a></li><li><a href="theory-skip-list.html"><strong>Skip lists</strong><span>A sorted linked list with express lanes, built by flipping coins.</span><span class="cost">O(log n) expected</span></a></li><li><a href="theory-boyer-moore.html"><strong>Boyer–Moore pattern matching</strong><span>Search from the pattern’s right end and skip most of the text.</span><span class="cost">about n/m at best</span></a></li><li><a href="theory-tsp.html"><strong>Travelling salesperson by branch and bound</strong><span>Find the cheapest round trip without checking every route.</span><span class="cost">O(n² · n!) worst</span></a></li></ul></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

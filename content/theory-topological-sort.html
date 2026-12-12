@@ -1,0 +1,58 @@
+<h2>Introduction</h2>
+<p>Some tasks must wait for others: a course for its prerequisites, a program for the files it includes. Draw an arrow from each task to the ones that wait for it. A topological order lists the tasks so that every arrow points forwards.</p>
+
+<h2>Description</h2>
+<p>An order exists exactly when the graph has no directed cycle. Such a graph is a directed acyclic graph, or DAG.</p>
+<p>Run DFS and note when each vertex finishes. For an edge u → v in a DAG, v finishes before u, so the reverse of the finishing order is a topological order. Each vertex has a colour:</p>
+<ul>
+  <li><strong>White:</strong> not visited yet.</li>
+  <li><strong>Grey:</strong> on the current path, started but not finished. Reaching a grey vertex again means there is a cycle.</li>
+  <li><strong>Black:</strong> finished.</li>
+</ul>
+
+<h2>Worked examples</h2>
+<h3>Example 1: six tasks</h3>
+{{figure}}
+<p>Check: A comes before C and D, B before D, C and D before E, and E before F.</p>
+<h3>Example 2: a graph with a cycle</h3>
+<p>Take edges P → Q, Q → R and R → P. The search goes P, Q, R, all grey. R points to P, which is grey. The cycle is P → Q → R → P, so there is <strong>no valid order</strong>: each task waits for another.</p>
+<h3>Example 3: more than one right answer</h3>
+<p>Suppose Programming must come before Data Structures, Data Structures before Algorithms, and Discrete Maths before Algorithms. Programming, Discrete Maths, Data Structures, Algorithms is valid. So is Discrete Maths, Programming, Data Structures, Algorithms.</p>
+
+<h2>Algorithm – pseudocode</h2>
+<pre>TOPOLOGICAL-SORT(G)
+    colour every vertex WHITE
+    order ← empty list
+    for each vertex s in G
+        if s is WHITE    VISIT(s)
+    return order
+
+VISIT(u)
+    colour u GREY
+    for each edge u → v
+        if v is GREY     stop: "cycle found"
+        if v is WHITE    VISIT(v)
+    colour u BLACK
+    add u to the front of order</pre>
+
+<h2>Time &amp; space complexity analysis</h2>
+<ul>
+  <li><strong>Time: Θ(V + E)</strong> with adjacency lists. Each vertex is visited once and each edge is examined once. With an adjacency matrix it is Θ(V²).</li>
+  <li><strong>Space: Θ(V)</strong> beyond the graph, for the colours, the result and the search stack.</li>
+</ul>
+
+<h2>Applications</h2>
+<ul>
+  <li>Build tools that compile files in dependency order.</li>
+  <li>Package managers that install libraries before the programs using them.</li>
+  <li>Spreadsheets that recalculate cells after the cells they refer to.</li>
+  <li>Planning a degree around prerequisites.</li>
+  <li>Shortest and longest paths in a DAG, in linear time.</li>
+</ul>
+
+<h2>References</h2>
+<ul>
+  <li>T. H. Cormen et al., <cite>Introduction to Algorithms</cite>, section on topological sort.</li>
+  <li>A. B. Kahn, “Topological sorting of large networks”, <cite>Communications of the ACM</cite> 5(11), 1962.</li>
+  <li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>, section on topological sorting.</li>
+</ul>

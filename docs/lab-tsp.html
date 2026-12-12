@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Travelling salesperson by branch and bound lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html">Theory</a><a href="lab.html" aria-current=page>Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Lab topics"><a href="lab.html">All labs</a><a href="lab-strassen.html">Strassen</a><a href="lab-combinatorial.html">Combinatorial</a><a href="lab-topological-sort.html">Topological sort</a><a href="lab-skip-list.html">Skip lists</a><a href="lab-boyer-moore.html">Boyer–Moore</a><a href="lab-tsp.html" aria-current=page>TSP</a></nav><h1>Travelling salesperson by branch and bound</h1><p>Compared with trying every route, up to 12 cities.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#problem-definition">Problem definition</a></li><li><a href="#c-code">C++ code</a></li><li><a href="#dry-run-execution-trace">Dry run / execution trace</a></li><li><a href="#test-cases">Test cases</a></li><li><a href="#sample-input-and-output">Sample input and output</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#performance-observation">Performance observation</a></li><li><a href="#comparison-with-alternative-approach">Comparison with alternative approach</a></li><li><a href="#brief-conclusion">Brief conclusion</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>The travelling salesperson problem asks for the cheapest tour that visits every city once and returns home. This lab solves it with least-cost branch and bound and compares it with brute force.</p>
+<h2 id="problem-definition">2. Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> n and an n × n cost matrix, with −1 for no road.</li>
+<li><strong>Output:</strong> the best tour from city 0 and its cost.</li>
+<li><strong>Constraint:</strong> 1 ≤ n ≤ 12.</li>
+</ul>
+<h2 id="c-code">3. C++ code</h2>
+<details><summary>View tsp.cpp (160 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Travelling salesperson by least-cost branch and bound, compared with brute force.</span>
+<span class="c">// Input: n, then the n*n cost matrix. Use -1 where there is no road.</span>
+<span class="k">#include</span> &lt;cstdlib&gt;
+<span class="k">#include</span> &lt;iostream&gt;
+<span class="k">#include</span> &lt;queue&gt;
+<span class="k">#include</span> &lt;random&gt;
+<span class="k">#include</span> &lt;<span class="k">string</span>&gt;
+<span class="k">#include</span> <span class="s">&quot;common.h&quot;</span>
+<span class="k">using</span> <span class="k">namespace</span> std;
+
+<span class="k">using</span> Matrix = <span class="k">vector</span>&lt;<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&gt;;
+<span class="k">const</span> <span class="k">int</span> INF = 1000000000;
+
+<span class="k">struct</span> Tour {
+    <span class="k">int</span> cost = INF;
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; path;
+    <span class="k">long</span> <span class="k">long</span> nodes = 0;
+};
+
+<span class="c">// Row and column reduction; returns the total subtracted.</span>
+<span class="k">int</span> reduce(Matrix&amp; m) {
+    <span class="k">int</span> n = m.size(), total = 0;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) {
+        <span class="k">int</span> low = *min_element(m[i].begin(), m[i].end());
+        <span class="k">if</span> (low == 0 || low == INF) <span class="k">continue</span>;
+        total += low;
+        <span class="k">for</span> (<span class="k">int</span>&amp; x : m[i]) <span class="k">if</span> (x != INF) x -= low;
+    }
+    <span class="k">for</span> (<span class="k">int</span> j = 0; j &lt; n; ++j) {
+        <span class="k">int</span> low = INF;
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) low = min(low, m[i][j]);
+        <span class="k">if</span> (low == 0 || low == INF) <span class="k">continue</span>;
+        total += low;
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) <span class="k">if</span> (m[i][j] != INF) m[i][j] -= low;
+    }
+    <span class="k">return</span> total;
+}
+
+<span class="k">struct</span> State {
+    <span class="k">int</span> bound;
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; path;
+    Matrix reduced;
+};
+<span class="k">struct</span> HigherBound {
+    <span class="k">bool</span> <span class="k">operator</span>()(<span class="k">const</span> State&amp; a, <span class="k">const</span> State&amp; b) <span class="k">const</span> { <span class="k">return</span> a.bound &gt; b.bound; }
+};
+
+<span class="k">void</span> show(<span class="k">const</span> <span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; path) {
+    <span class="k">for</span> (<span class="k">size_t</span> i = 0; i &lt; path.size(); ++i) cout &lt;&lt; (i ? <span class="s">&quot;-&quot;</span> : <span class="s">&quot;&quot;</span>) &lt;&lt; path[i];
+}
+
+Tour branchAndBound(<span class="k">const</span> Matrix&amp; cost, <span class="k">bool</span> trace = <span class="k">false</span>) {
+    <span class="k">int</span> n = cost.size();
+    Tour best;
+    <span class="k">if</span> (n == 1) { best.cost = 0; best.path = {0, 0}; best.nodes = 1; <span class="k">return</span> best; }
+
+    priority_queue&lt;State, <span class="k">vector</span>&lt;State&gt;, HigherBound&gt; live;
+    State root{0, {0}, cost};
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) root.reduced[i][i] = INF;
+    root.bound = reduce(root.reduced);
+    live.push(root);
+
+    <span class="k">while</span> (!live.empty()) {
+        State s = live.top();
+        live.pop();
+        <span class="k">if</span> (s.bound &gt;= best.cost) <span class="k">break</span>;  <span class="c">// nothing better left</span>
+        ++best.nodes;
+        <span class="k">if</span> (trace) { cout &lt;&lt; <span class="s">&quot;expand &quot;</span>; show(s.path); cout &lt;&lt; <span class="s">&quot; (bound &quot;</span> &lt;&lt; s.bound &lt;&lt; <span class="s">&quot;)\n&quot;</span>; }
+        <span class="k">int</span> u = s.path.back();
+
+        <span class="k">for</span> (<span class="k">int</span> v = 1; v &lt; n; ++v) {
+            <span class="k">if</span> (find(s.path.begin(), s.path.end(), v) != s.path.end()) <span class="k">continue</span>;
+            <span class="k">if</span> (s.reduced[u][v] == INF) <span class="k">continue</span>;  <span class="c">// no road</span>
+            State c = s;
+            c.path.push_back(v);
+            <span class="k">if</span> ((<span class="k">int</span>)c.path.size() == n) {  <span class="c">// complete tour</span>
+                <span class="k">if</span> (cost[v][0] == INF) <span class="k">continue</span>;
+                <span class="k">int</span> total = cost[v][0];
+                <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt; n; ++i) total += cost[c.path[i - 1]][c.path[i]];
+                <span class="k">if</span> (trace) { cout &lt;&lt; <span class="s">&quot;  tour &quot;</span>; show(c.path); cout &lt;&lt; <span class="s">&quot;-0 costs &quot;</span> &lt;&lt; total &lt;&lt; <span class="s">&quot;\n&quot;</span>; }
+                <span class="k">if</span> (total &lt; best.cost) {
+                    best.cost = total;
+                    best.path = c.path;
+                    best.path.push_back(0);
+                }
+                <span class="k">continue</span>;
+            }
+            <span class="k">for</span> (<span class="k">int</span> k = 0; k &lt; n; ++k) c.reduced[u][k] = c.reduced[k][v] = INF;
+            c.reduced[v][0] = INF;
+            c.bound = s.bound + s.reduced[u][v] + reduce(c.reduced);
+            <span class="k">if</span> (trace) { cout &lt;&lt; <span class="s">&quot;  child &quot;</span>; show(c.path); cout &lt;&lt; <span class="s">&quot; bound &quot;</span> &lt;&lt; c.bound &lt;&lt; <span class="s">&quot;\n&quot;</span>; }
+            <span class="k">if</span> (c.bound &lt; best.cost) live.push(c);
+        }
+    }
+    <span class="k">return</span> best;
+}
+
+<span class="c">// Tries every order of the cities after city 0.</span>
+Tour bruteForce(<span class="k">const</span> Matrix&amp; cost) {
+    <span class="k">int</span> n = cost.size();
+    Tour best;
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; order;
+    <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt; n; ++i) order.push_back(i);
+    do {
+        ++best.nodes;
+        <span class="k">long</span> <span class="k">long</span> total = 0;
+        <span class="k">int</span> at = 0;
+        <span class="k">for</span> (<span class="k">int</span> v : order) { total += cost[at][v]; at = v; }
+        <span class="k">if</span> (n &gt; 1) total += cost[at][0];
+        <span class="k">if</span> (total &lt; best.cost) {
+            best.cost = total;
+            best.path = {0};
+            best.path.insert(best.path.end(), order.begin(), order.end());
+            best.path.push_back(0);
+        }
+    } <span class="k">while</span> (next_permutation(order.begin(), order.end()));
+    <span class="k">return</span> best;
+}
+
+<span class="k">void</span> benchmark() {
+    cout &lt;&lt; <span class="s">&quot;n,brute_ms,bnb_ms,tours_tried,states_expanded\n&quot;</span>;
+    mt19937 rng(42);
+    <span class="k">for</span> (<span class="k">int</span> n : {7, 8, 9, 10, 11, 12}) {
+        <span class="k">const</span> <span class="k">int</span> cases = 5;  <span class="c">// average of five random maps</span>
+        <span class="k">double</span> t1 = 0, t2 = 0;
+        <span class="k">long</span> <span class="k">long</span> tours = 0, states = 0;
+        <span class="k">for</span> (<span class="k">int</span> c = 0; c &lt; cases; ++c) {
+            Matrix m(n, <span class="k">vector</span>&lt;<span class="k">int</span>&gt;(n));
+            <span class="k">for</span> (<span class="k">auto</span>&amp; row : m) <span class="k">for</span> (<span class="k">int</span>&amp; x : row) x = 1 + rng() % 99;
+            <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) m[i][i] = INF;
+            Tour a, b;
+            t1 += medianMs(1, [&amp;] { a = bruteForce(m); });
+            t2 += medianMs(3, [&amp;] { b = branchAndBound(m); });
+            <span class="k">if</span> (a.cost != b.cost) { cerr &lt;&lt; <span class="s">&quot;results differ\n&quot;</span>; exit(1); }
+            tours += a.nodes;
+            states += b.nodes;
+        }
+        cout &lt;&lt; n &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t1 / cases &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t2 / cases &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; tours / cases &lt;&lt; <span class="s">&quot;,&quot;</span>
+             &lt;&lt; states / cases &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    }
+}
+
+<span class="k">int</span> main(<span class="k">int</span> argc, <span class="k">char</span>** argv) {
+    <span class="k">string</span> mode = argc &gt; 1 ? argv[1] : <span class="s">&quot;&quot;</span>;
+    <span class="k">if</span> (mode == <span class="s">&quot;bench&quot;</span>) { benchmark(); <span class="k">return</span> 0; }
+
+    <span class="k">int</span> n;
+    <span class="k">if</span> (!(cin &gt;&gt; n) || n &lt; 1 || n &gt; 12) { cout &lt;&lt; <span class="s">&quot;Invalid size: need 1 &lt;= n &lt;= 12\n&quot;</span>; <span class="k">return</span> 0; }
+    Matrix cost(n, <span class="k">vector</span>&lt;<span class="k">int</span>&gt;(n));
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i)
+        <span class="k">for</span> (<span class="k">int</span> j = 0; j &lt; n; ++j) {
+            <span class="k">if</span> (!(cin &gt;&gt; cost[i][j])) { cout &lt;&lt; <span class="s">&quot;Invalid input: not enough numbers\n&quot;</span>; <span class="k">return</span> 0; }
+            <span class="k">if</span> (cost[i][j] &lt; 0 || (i == j &amp;&amp; n &gt; 1)) cost[i][j] = INF;
+        }
+    Tour a = branchAndBound(cost, mode == <span class="s">&quot;trace&quot;</span>), b = bruteForce(cost);
+    <span class="k">if</span> (a.cost &gt;= INF) cout &lt;&lt; <span class="s">&quot;No tour visits every city\n&quot;</span>;
+    <span class="k">else</span> { cout &lt;&lt; <span class="s">&quot;Best tour: &quot;</span>; show(a.path); cout &lt;&lt; <span class="s">&quot;\nCost: &quot;</span> &lt;&lt; a.cost &lt;&lt; <span class="s">&quot;\n&quot;</span>; }
+    cout &lt;&lt; <span class="s">&quot;States expanded: &quot;</span> &lt;&lt; a.nodes &lt;&lt; <span class="s">&quot;, tours tried by brute force: &quot;</span> &lt;&lt; b.nodes &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    cout &lt;&lt; <span class="s">&quot;Same cost as brute force: &quot;</span> &lt;&lt; (a.cost == b.cost ? <span class="s">&quot;yes&quot;</span> : <span class="s">&quot;NO&quot;</span>) &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+}
+</code></pre></details><details><summary>View common.h (38 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Small helpers shared by the six lab programs.</span>
+<span class="k">#pragma</span> once
+<span class="k">#include</span> &lt;algorithm&gt;
+<span class="k">#include</span> &lt;<span class="k">vector</span>&gt;
+
+<span class="k">#ifdef</span> _WIN32
+<span class="c">// High-resolution timer on Windows.</span>
+<span class="k">#ifndef</span> NOMINMAX
+<span class="k">#define</span> NOMINMAX
+<span class="k">#endif</span>
+<span class="k">#define</span> WIN32_LEAN_AND_MEAN
+<span class="k">#include</span> &lt;windows.h&gt;
+inline <span class="k">double</span> nowMs() {
+    LARGE_INTEGER ticks, perSecond;
+    QueryPerformanceCounter(&amp;ticks);
+    QueryPerformanceFrequency(&amp;perSecond);
+    <span class="k">return</span> 1000.0 * ticks.QuadPart / perSecond.QuadPart;
+}
+<span class="k">#else</span>
+<span class="k">#include</span> &lt;chrono&gt;
+inline <span class="k">double</span> nowMs() {
+    <span class="k">using</span> <span class="k">namespace</span> std::chrono;
+    <span class="k">return</span> duration&lt;<span class="k">double</span>, std::milli&gt;(steady_clock::now().time_since_epoch()).count();
+}
+<span class="k">#endif</span>
+
+<span class="c">// Median time of several runs, in milliseconds.</span>
+<span class="k">template</span> &lt;<span class="k">class</span> F&gt;
+<span class="k">double</span> medianMs(<span class="k">int</span> runs, F f) {
+    std::<span class="k">vector</span>&lt;<span class="k">double</span>&gt; t;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; runs; ++i) {
+        <span class="k">double</span> start = nowMs();
+        f();
+        t.push_back(nowMs() - start);
+    }
+    std::sort(t.begin(), t.end());
+    <span class="k">return</span> t[t.size() / 2];
+}
+</code></pre></details>
+<h2 id="dry-run-execution-trace">4. Dry run / execution trace</h2>
+<pre tabindex='0'>4
+0 12 9 15
+11 0 8 6
+7 10 0 13
+14 5 16 0</pre>
+<pre tabindex='0'>expand 0 (bound 27)
+  child 0-1 bound 41
+  child 0-2 bound 35
+  child 0-3 bound 35
+expand 0-2 (bound 35)
+  child 0-2-1 bound 39
+  child 0-2-3 bound 38
+expand 0-3 (bound 35)
+  child 0-3-1 bound 35
+  child 0-3-2 bound 52
+expand 0-3-1 (bound 35)
+  tour 0-3-1-2-0 costs 35
+Best tour: 0-3-1-2-0
+Cost: 35
+States expanded: 4, tours tried by brute force: 6
+Same cost as brute force: yes</pre>
+<p>The remaining bounds are all above 35, so the search stops.</p>
+<h2 id="test-cases">5. Test cases</h2>
+<div class='scroll'><table><thead><tr><th>No.</th><th>Type</th><th>Input</th><th>Expected and actual output</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>Normal</td><td>4 cities</td><td>Cost: 35</td><td>Pass</td></tr><tr><td>2</td><td>Boundary</td><td>2 cities</td><td>Cost: 13</td><td>Pass</td></tr><tr><td>3</td><td>Special</td><td>Some roads missing</td><td>Cost: 14</td><td>Pass</td></tr><tr><td>4</td><td>Special</td><td>No possible tour</td><td>No tour visits every city</td><td>Pass</td></tr></tbody></table></div>
+<h2 id="sample-input-and-output">6. Sample input and output</h2>
+<div class="io"><h3>Normal: 4 cities</h3><div><div><p>Input</p><pre tabindex='0'>4
+0 12 9 15
+11 0 8 6
+7 10 0 13
+14 5 16 0</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Best tour: 0-3-1-2-0
+Cost: 35
+States expanded: 4, tours tried by brute force: 6
+Same cost as brute force: yes</pre></div></div></div><div class="io"><h3>Boundary: 2 cities</h3><div><div><p>Input</p><pre tabindex='0'>2
+0 4
+9 0</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Best tour: 0-1-0
+Cost: 13
+States expanded: 1, tours tried by brute force: 1
+Same cost as brute force: yes</pre></div></div></div><div class="io"><h3>Special: some roads missing</h3><div><div><p>Input</p><pre tabindex='0'>4
+0 3 -1 8
+-1 0 5 -1
+6 -1 0 2
+4 7 -1 0</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Best tour: 0-1-2-3-0
+Cost: 14
+States expanded: 3, tours tried by brute force: 6
+Same cost as brute force: yes</pre></div></div></div><div class="io"><h3>Special: no possible tour</h3><div><div><p>Input</p><pre tabindex='0'>3
+0 2 -1
+3 0 -1
+4 1 0</pre></div><div class="out"><p>Output</p><pre tabindex='0'>No tour visits every city
+States expanded: 2, tours tried by brute force: 2
+Same cost as brute force: yes</pre></div></div></div>
+<h2 id="time-and-space-complexity-analysis">7. Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>Time</th><th>Extra space</th></tr></thead>
+<tbody><tr><td>Brute force</td><td>Θ(n!)</td><td>Θ(n)</td></tr>
+<tr><td>Branch and bound</td><td>O(n² · n!) worst, usually far less</td><td>Θ(n²) per live state</td></tr></tbody></table></div>
+<h2 id="performance-observation">8. Performance observation</h2>
+<p>Average of five random maps for each n.</p>
+<div class='scroll'><table class='num'><thead><tr><th scope='col'>n</th><th scope='col'>Brute force (ms)</th><th scope='col'>Branch and bound (ms)</th><th scope='col'>Tours tried</th><th scope='col'>States expanded</th></tr></thead><tbody><tr><td>7</td><td>0.006</td><td>0.038</td><td>720</td><td>8</td></tr><tr><td>8</td><td>0.036</td><td>0.067</td><td>5,040</td><td>11</td></tr><tr><td>9</td><td>0.39</td><td>0.20</td><td>40,320</td><td>17</td></tr><tr><td>10</td><td>3.77</td><td>0.31</td><td>362,880</td><td>25</td></tr><tr><td>11</td><td>32.4</td><td>0.51</td><td>3,628,800</td><td>37</td></tr><tr><td>12</td><td>388</td><td>0.94</td><td>39,916,800</td><td>58</td></tr></tbody></table></div><figure class="chart"><div class="legend"><span class="s1">Brute force</span><span class="s2">Branch and bound</span></div><svg viewBox="0 0 700 340" role="img" aria-label="Time in milliseconds for Brute force and Branch and bound. The table above has the same values."><line class="grid" x1="62" x2="682" y1="288.0" y2="288.0"/><text class="dim" x="52" y="293.0" font-size="14" text-anchor="end">0.001</text><line class="grid" x1="62" x2="682" y1="242.3" y2="242.3"/><text class="dim" x="52" y="247.3" font-size="14" text-anchor="end">0.01</text><line class="grid" x1="62" x2="682" y1="196.7" y2="196.7"/><text class="dim" x="52" y="201.7" font-size="14" text-anchor="end">0.1</text><line class="grid" x1="62" x2="682" y1="151.0" y2="151.0"/><text class="dim" x="52" y="156.0" font-size="14" text-anchor="end">1</text><line class="grid" x1="62" x2="682" y1="105.3" y2="105.3"/><text class="dim" x="52" y="110.3" font-size="14" text-anchor="end">10</text><line class="grid" x1="62" x2="682" y1="59.7" y2="59.7"/><text class="dim" x="52" y="64.7" font-size="14" text-anchor="end">100</text><line class="grid" x1="62" x2="682" y1="14.0" y2="14.0"/><text class="dim" x="52" y="19.0" font-size="14" text-anchor="end">1,000</text><text class="dim" x="86.0" y="312" font-size="14" text-anchor="middle">7</text><text class="dim" x="200.4" y="312" font-size="14" text-anchor="middle">8</text><text class="dim" x="314.8" y="312" font-size="14" text-anchor="middle">9</text><text class="dim" x="429.2" y="312" font-size="14" text-anchor="middle">10</text><text class="dim" x="543.6" y="312" font-size="14" text-anchor="middle">11</text><text class="dim" x="658.0" y="312" font-size="14" text-anchor="middle">12</text><text class="dim" x="372.0" y="335" font-size="14" text-anchor="middle">Number of cities n</text><g class="s1"><polyline points="86.0,252.3 200.4,216.9 314.8,169.7 429.2,124.7 543.6,82.0 658.0,32.8"/><g><title>Brute force, 7: 0.006 ms</title><circle class="dot" cx="86.0" cy="252.3" r="5"/><circle class="hit" cx="86.0" cy="252.3" r="14"/></g><g><title>Brute force, 8: 0.036 ms</title><circle class="dot" cx="200.4" cy="216.9" r="5"/><circle class="hit" cx="200.4" cy="216.9" r="14"/></g><g><title>Brute force, 9: 0.39 ms</title><circle class="dot" cx="314.8" cy="169.7" r="5"/><circle class="hit" cx="314.8" cy="169.7" r="14"/></g><g><title>Brute force, 10: 3.77 ms</title><circle class="dot" cx="429.2" cy="124.7" r="5"/><circle class="hit" cx="429.2" cy="124.7" r="14"/></g><g><title>Brute force, 11: 32.4 ms</title><circle class="dot" cx="543.6" cy="82.0" r="5"/><circle class="hit" cx="543.6" cy="82.0" r="14"/></g><g><title>Brute force, 12: 388 ms</title><circle class="dot" cx="658.0" cy="32.8" r="5"/><circle class="hit" cx="658.0" cy="32.8" r="14"/></g></g><g class="s2"><polyline points="86.0,215.8 200.4,204.6 314.8,182.7 429.2,174.0 543.6,164.4 658.0,152.2"/><g><title>Branch and bound, 7: 0.038 ms</title><circle class="dot" cx="86.0" cy="215.8" r="5"/><circle class="hit" cx="86.0" cy="215.8" r="14"/></g><g><title>Branch and bound, 8: 0.067 ms</title><circle class="dot" cx="200.4" cy="204.6" r="5"/><circle class="hit" cx="200.4" cy="204.6" r="14"/></g><g><title>Branch and bound, 9: 0.20 ms</title><circle class="dot" cx="314.8" cy="182.7" r="5"/><circle class="hit" cx="314.8" cy="182.7" r="14"/></g><g><title>Branch and bound, 10: 0.31 ms</title><circle class="dot" cx="429.2" cy="174.0" r="5"/><circle class="hit" cx="429.2" cy="174.0" r="14"/></g><g><title>Branch and bound, 11: 0.51 ms</title><circle class="dot" cx="543.6" cy="164.4" r="5"/><circle class="hit" cx="543.6" cy="164.4" r="14"/></g><g><title>Branch and bound, 12: 0.94 ms</title><circle class="dot" cx="658.0" cy="152.2" r="5"/><circle class="hit" cx="658.0" cy="152.2" r="14"/></g></g></svg><figcaption>Time in milliseconds. Each line up the scale is ten times slower than the one below.</figcaption></figure>
+<h2 id="comparison-with-alternative-approach">9. Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Branch and bound</th><th>Brute force</th></tr></thead>
+<tbody><tr><td>Routes checked</td><td>Only promising ones</td><td>All (n − 1)!</td></tr>
+<tr><td>Time depends on</td><td>n and the costs</td><td>n only</td></tr>
+<tr><td>Memory</td><td>High</td><td>Low</td></tr></tbody></table></div>
+<h2 id="brief-conclusion">10. Brief conclusion</h2>
+<ul><li>At 12 cities, branch and bound was 412 times faster.</li>
+<li>At 7 and 8 cities brute force was faster, because the bounds take time to compute.</li></ul>
+<h2 id="references">References</h2>
+<ul><li>J. D. C. Little et al., “An algorithm for the traveling salesman problem”, <cite>Operations Research</cite> 11(6), 1963.</li>
+<li>E. Horowitz, S. Sahni and S. Rajasekaran, <cite>Computer Algorithms</cite>.</li></ul>
+<p class="next"><a href="lab-boyer-moore.html">Previous: Boyer–Moore</a><a href="theory-tsp.html">Theory: TSP</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

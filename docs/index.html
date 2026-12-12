@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design and Analysis of Algorithms</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html" aria-current=page>Overview</a><a href="theory.html">Theory</a><a href="lab.html">Lab</a></nav></header>
+<main id="main">
+<section class="growth">
+  <div class="wrap">
+    <div>
+      <h1>Design and Analysis of Algorithms</h1>
+      <p>Two programs can give the same answer and still be years apart. This course is about telling which is which before running them.</p>
+      <p class="small">Course 26ECSC202, KLE Technological University, Hubballi</p>
+    </div>
+    <div>
+      <p class="size">Time taken when n = 32</p>
+      <dl>
+        <div><dt>log n</dt><dd class="track"><i style="width:8.1%"></i></dd><dd>5.0 ns</dd></div>
+        <div><dt>n</dt><dd class="track"><i style="width:15.8%"></i></dd><dd>32 ns</dd></div>
+        <div><dt>n log n</dt><dd class="track"><i style="width:22.9%"></i></dd><dd>160 ns</dd></div>
+        <div><dt>n²</dt><dd class="track"><i style="width:31.3%"></i></dd><dd>1.0 µs</dd></div>
+        <div><dt>2<sup>n</sup></dt><dd class="track"><i style="width:100%"></i></dd><dd>4.3 s</dd></div>
+      </dl>
+      <p class="small">At one billion steps per second. Bars use a log scale.</p>
+    </div>
+  </div>
+</section>
+<div class="wrap">
+<div class="plain">
+<h2>About the subject</h2>
+<p>An algorithm is a finite, exact set of steps that turns an input into the required output. This course asks three questions about each one. Is it correct? How do its time and memory grow with the input? Can another design do better?</p>
+<p>Most of the work is in the second and third questions. A handful of design ideas, such as splitting a problem, remembering earlier answers or ruling out bad choices early, cover a surprisingly wide range of problems.</p>
+
+<h2>Importance of DAA in computer science</h2>
+<ul>
+  <li><strong>Growth beats hardware.</strong> A computer twice as fast lets a 2<sup>n</sup> algorithm handle just one more item in the same time.</li>
+  <li><strong>It gives a way to choose.</strong> Running time, memory and input size turn “which is better?” into a question with an answer.</li>
+  <li><strong>It shows what not to attempt.</strong> Knowing a problem is NP-hard saves the search for a fast exact method, and points towards pruning or approximation.</li>
+  <li><strong>It sits under everyday software.</strong> Route planners, database indexes, text search and build tools all rest on algorithms from this course.</li>
+</ul>
+
+<h2>What I have learned</h2>
+<h3>Foundations and analysis</h3>
+<p>Order of growth, the O, Ω and Θ notations, analysing loops and recursion, and solving recurrences by substitution, recursion trees and the <a href="theory-master-theorem.html">Master Theorem</a>.</p>
+<h3>Classic design paradigms</h3>
+<p>Brute force and exhaustive search, divide and conquer (merge sort, quick sort, <a href="theory-strassen.html">Strassen’s multiplication</a>), BFS and DFS, <a href="theory-topological-sort.html">topological sorting</a>, and <a href="theory-combinatorial.html">generating combinatorial objects</a>.</p>
+<h3>Advanced data structures</h3>
+<p>Binary search trees, AVL and red-black trees, tries, heaps, sparse tables, segment trees, Fenwick trees and <a href="theory-skip-list.html">skip lists</a>.</p>
+<h3>Greedy methods and graph algorithms</h3>
+<p>Disjoint sets, minimum spanning trees with Kruskal and Prim, shortest paths with Dijkstra and Bellman–Ford, and Floyd’s and Warshall’s algorithms for all pairs.</p>
+<h3>Dynamic programming and space–time trade-offs</h3>
+<p>Knapsack, longest common subsequence, matrix chain multiplication, and string matching with Horspool, KMP and <a href="theory-boyer-moore.html">Boyer–Moore</a>.</p>
+<h3>Limits of algorithms</h3>
+<p>Lower bounds, P, NP and NP-completeness, backtracking with N-Queens and subset sum, <a href="theory-tsp.html">branch and bound for the travelling salesperson</a>, and a first look at approximation.</p>
+
+<h2>Skills developed</h2>
+<ul>
+  <li>Working out time and space costs from code or from a recurrence.</li>
+  <li>Matching a problem to a design paradigm, and explaining the choice.</li>
+  <li>Writing C++ that handles boundary and invalid input.</li>
+  <li>Checking a fast algorithm against a simple one that is easy to trust.</li>
+  <li>Measuring programs fairly, and explaining results that theory alone did not predict.</li>
+</ul>
+
+<h2>Personal learning perspective</h2>
+<p>The labs were most useful where the measurements disagreed with a first guess. The skip list has the same O(log n) cost as a red-black tree, yet took about twice as long. Branch and bound lost to plain brute force on seven cities, then won by hundreds of times on twelve.</p>
+<p>Asymptotic analysis says which algorithm wins eventually. Measuring says where “eventually” begins. Both are needed to choose well.</p>
+</div>
+</div>
+
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

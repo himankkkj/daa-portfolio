@@ -1,0 +1,66 @@
+<h2>Introduction</h2>
+<p>A divide-and-conquer algorithm calls itself on smaller pieces, so its running time is described by a recurrence. The Master Theorem solves the most common kind of recurrence by comparing two quantities, with no expansion or guessing.</p>
+
+<h2>Description</h2>
+<p>The theorem applies to recurrences of this form, with constants a ≥ 1 and b &gt; 1:</p>
+<pre>T(n) = a T(n/b) + f(n)</pre>
+<ul>
+  <li><strong>a</strong> is the number of subproblems.</li>
+  <li><strong>n/b</strong> is the size of each one.</li>
+  <li><strong>f(n)</strong> is the cost of splitting and combining.</li>
+</ul>
+<p>Compare f(n) with n<sup>log<sub>b</sub> a</sup>:</p>
+<div class="scroll"><table>
+<thead><tr><th>Case</th><th>Condition</th><th>Where the work is</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>f(n) = O(n<sup>log<sub>b</sub> a − ε</sup>) for some ε &gt; 0</td><td>The leaves</td><td>Θ(n<sup>log<sub>b</sub> a</sup>)</td></tr>
+<tr><td>2</td><td>f(n) = Θ(n<sup>log<sub>b</sub> a</sup>)</td><td>Equal on every level</td><td>Θ(n<sup>log<sub>b</sub> a</sup> log n)</td></tr>
+<tr><td>3</td><td>f(n) = Ω(n<sup>log<sub>b</sub> a + ε</sup>), and a f(n/b) ≤ c f(n) for some c &lt; 1 and large n</td><td>The root</td><td>Θ(f(n))</td></tr>
+</tbody></table></div>
+
+<h2>Worked examples</h2>
+<h3>Example 1: the leaves win</h3>
+<pre>T(n) = 8 T(n/2) + n²</pre>
+<p>Here a = 8 and b = 2, so log<sub>2</sub> 8 = 3. Since n² is smaller than n³ by a factor of n, case 1 applies with ε = 1. The answer is <strong>Θ(n³)</strong>.</p>
+<h3>Example 2: a tie</h3>
+<pre>T(n) = 4 T(n/2) + n²</pre>
+<p>Now log<sub>2</sub> 4 = 2, and f(n) is also n². Every level costs n², and there are about log n levels. Case 2 gives <strong>Θ(n² log n)</strong>.</p>
+<h3>Example 3: the root wins</h3>
+<pre>T(n) = 3 T(n/4) + n log n</pre>
+<p>log<sub>4</sub> 3 ≈ 0.793, and n log n grows faster than n<sup>0.793</sup> by more than a fixed power of n. Check regularity: 3 · (n/4) log(n/4) ≤ ¾ · n log n, so c = ¾ works. Case 3 gives <strong>Θ(n log n)</strong>.</p>
+<h3>Example 4: the theorem does not apply</h3>
+<pre>T(n) = 2 T(n/2) + n log n</pre>
+<p>log<sub>2</sub> 2 = 1, and n log n is larger than n, but only by a factor of log n. No ε &gt; 0 fits, so this falls in the gap between cases 2 and 3. A recursion tree gives Θ(n log² n).</p>
+
+<h2>Algorithm – pseudocode</h2>
+<pre>MASTER(a, b, d)                  // T(n) = a T(n/b) + Θ(n^d)
+    if a &lt; 1 or b ≤ 1 or d &lt; 0
+        return "theorem does not apply"
+    e ← log(a) / log(b)
+    if d &lt; e    return Θ(n^e)
+    if d = e    return Θ(n^d log n)
+    return Θ(n^d)</pre>
+
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Algorithm</th><th>Recurrence</th><th>Case</th><th>Running time</th></tr></thead>
+<tbody>
+<tr><td>Binary search</td><td>T(n/2) + 1</td><td>2</td><td>Θ(log n)</td></tr>
+<tr><td>Merge sort</td><td>2T(n/2) + n</td><td>2</td><td>Θ(n log n)</td></tr>
+<tr><td>Karatsuba multiplication</td><td>3T(n/2) + n</td><td>1</td><td>Θ(n<sup>1.585</sup>)</td></tr>
+<tr><td>Strassen multiplication</td><td>7T(n/2) + n²</td><td>1</td><td>Θ(n<sup>2.807</sup>)</td></tr>
+</tbody></table></div>
+
+<h2>Applications</h2>
+<ul>
+  <li>Analysing sorting, searching, large-integer multiplication and matrix multiplication.</li>
+  <li>Comparing two algorithm designs before coding them.</li>
+  <li>Estimating how parallel divide-and-conquer programs scale.</li>
+</ul>
+
+<h2>References</h2>
+<ul>
+  <li>T. H. Cormen, C. E. Leiserson, R. L. Rivest and C. Stein, <cite>Introduction to Algorithms</cite>, chapter on divide and conquer.</li>
+  <li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>, chapter on divide and conquer.</li>
+  <li>J. L. Bentley, D. Haken and J. B. Saxe, “A general method for solving divide-and-conquer recurrences”, <cite>ACM SIGACT News</cite>, 1980.</li>
+</ul>

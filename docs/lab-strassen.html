@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strassen’s matrix multiplication lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html">Theory</a><a href="lab.html" aria-current=page>Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Lab topics"><a href="lab.html">All labs</a><a href="lab-strassen.html" aria-current=page>Strassen</a><a href="lab-combinatorial.html">Combinatorial</a><a href="lab-topological-sort.html">Topological sort</a><a href="lab-skip-list.html">Skip lists</a><a href="lab-boyer-moore.html">Boyer–Moore</a><a href="lab-tsp.html">TSP</a></nav><h1>Strassen’s matrix multiplication</h1><p>Compared with the conventional triple loop, up to 1024 × 1024.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#problem-definition">Problem definition</a></li><li><a href="#c-code">C++ code</a></li><li><a href="#dry-run-execution-trace">Dry run / execution trace</a></li><li><a href="#test-cases">Test cases</a></li><li><a href="#sample-input-and-output">Sample input and output</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#performance-observation">Performance observation</a></li><li><a href="#comparison-with-alternative-approach">Comparison with alternative approach</a></li><li><a href="#brief-conclusion">Brief conclusion</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>Strassen’s algorithm multiplies two matrices using seven recursive products instead of eight. This lab implements it in C++ and compares it with the conventional method.</p>
+<h2 id="problem-definition">2. Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> n and two n × n integer matrices A and B.</li>
+<li><strong>Output:</strong> the product AB and the number of multiplications used.</li>
+<li><strong>Constraint:</strong> n ≥ 1. Other sizes are padded with zeros to a power of two.</li>
+</ul>
+<h2 id="c-code">3. C++ code</h2>
+<details><summary>View strassen.cpp (134 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Strassen&#x27;s matrix multiplication, checked against the conventional method.</span>
+<span class="c">// Input: n, then the n*n values of A, then the n*n values of B.</span>
+<span class="k">#include</span> &lt;cstdlib&gt;
+<span class="k">#include</span> &lt;iostream&gt;
+<span class="k">#include</span> &lt;random&gt;
+<span class="k">#include</span> &lt;<span class="k">string</span>&gt;
+<span class="k">#include</span> <span class="s">&quot;common.h&quot;</span>
+<span class="k">using</span> <span class="k">namespace</span> std;
+
+<span class="k">using</span> Matrix = <span class="k">vector</span>&lt;<span class="k">vector</span>&lt;<span class="k">long</span> <span class="k">long</span>&gt;&gt;;
+
+<span class="k">long</span> <span class="k">long</span> multiplications = 0;
+
+Matrix zero(<span class="k">int</span> n) { <span class="k">return</span> Matrix(n, <span class="k">vector</span>&lt;<span class="k">long</span> <span class="k">long</span>&gt;(n, 0)); }
+
+<span class="c">// X + sign * Y</span>
+Matrix combine(<span class="k">const</span> Matrix&amp; X, <span class="k">const</span> Matrix&amp; Y, <span class="k">int</span> sign) {
+    <span class="k">int</span> n = X.size();
+    Matrix R = zero(n);
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i)
+        <span class="k">for</span> (<span class="k">int</span> j = 0; j &lt; n; ++j) R[i][j] = X[i][j] + sign * Y[i][j];
+    <span class="k">return</span> R;
+}
+
+<span class="c">// Conventional O(n^3) method.</span>
+Matrix conventional(<span class="k">const</span> Matrix&amp; A, <span class="k">const</span> Matrix&amp; B) {
+    <span class="k">int</span> n = A.size();
+    Matrix C = zero(n);
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i)
+        <span class="k">for</span> (<span class="k">int</span> k = 0; k &lt; n; ++k)
+            <span class="k">for</span> (<span class="k">int</span> j = 0; j &lt; n; ++j) C[i][j] += A[i][k] * B[k][j];
+    multiplications += 1LL * n * n * n;
+    <span class="k">return</span> C;
+}
+
+<span class="c">// Copy an h*h block starting at (r, c).</span>
+Matrix block(<span class="k">const</span> Matrix&amp; M, <span class="k">int</span> r, <span class="k">int</span> c, <span class="k">int</span> h) {
+    Matrix R = zero(h);
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; h; ++i)
+        <span class="k">for</span> (<span class="k">int</span> j = 0; j &lt; h; ++j) R[i][j] = M[r + i][c + j];
+    <span class="k">return</span> R;
+}
+
+<span class="c">// Recursive Strassen; n is a power of two.</span>
+Matrix strassen(<span class="k">const</span> Matrix&amp; A, <span class="k">const</span> Matrix&amp; B, <span class="k">int</span> cutoff, <span class="k">bool</span> trace = <span class="k">false</span>) {
+    <span class="k">int</span> n = A.size();
+    <span class="k">if</span> (n &lt;= cutoff) <span class="k">return</span> conventional(A, B);
+    <span class="k">int</span> h = n / 2;
+
+    Matrix a = block(A, 0, 0, h), b = block(A, 0, h, h);
+    Matrix c = block(A, h, 0, h), d = block(A, h, h, h);
+    Matrix e = block(B, 0, 0, h), f = block(B, 0, h, h);
+    Matrix g = block(B, h, 0, h), k = block(B, h, h, h);
+
+    <span class="c">// Seven products</span>
+    Matrix M[8];
+    M[1] = strassen(combine(a, d, 1), combine(e, k, 1), cutoff);
+    M[2] = strassen(combine(c, d, 1), e, cutoff);
+    M[3] = strassen(a, combine(f, k, -1), cutoff);
+    M[4] = strassen(d, combine(g, e, -1), cutoff);
+    M[5] = strassen(combine(a, b, 1), k, cutoff);
+    M[6] = strassen(combine(c, a, -1), combine(e, f, 1), cutoff);
+    M[7] = strassen(combine(b, d, -1), combine(g, k, 1), cutoff);
+    <span class="k">if</span> (trace)
+        <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt;= 7; ++i) cout &lt;&lt; <span class="s">&quot;M&quot;</span> &lt;&lt; i &lt;&lt; <span class="s">&quot; = &quot;</span> &lt;&lt; M[i][0][0] &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+
+    Matrix C = zero(n);
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; h; ++i)
+        <span class="k">for</span> (<span class="k">int</span> j = 0; j &lt; h; ++j) {
+            C[i][j] = M[1][i][j] + M[4][i][j] - M[5][i][j] + M[7][i][j];
+            C[i][j + h] = M[3][i][j] + M[5][i][j];
+            C[i + h][j] = M[2][i][j] + M[4][i][j];
+            C[i + h][j + h] = M[1][i][j] - M[2][i][j] + M[3][i][j] + M[6][i][j];
+        }
+    <span class="k">return</span> C;
+}
+
+<span class="c">// Pad to a power of two, multiply, trim.</span>
+Matrix strassenAnySize(Matrix A, Matrix B, <span class="k">int</span> cutoff, <span class="k">bool</span> trace = <span class="k">false</span>) {
+    <span class="k">int</span> n = A.size(), m = 1;
+    <span class="k">while</span> (m &lt; n) m *= 2;
+    <span class="k">for</span> (Matrix* X : {&amp;A, &amp;B}) {
+        X-&gt;resize(m);
+        <span class="k">for</span> (<span class="k">auto</span>&amp; row : *X) row.resize(m, 0);
+    }
+    Matrix C = strassen(A, B, cutoff, trace);
+    C.resize(n);
+    <span class="k">for</span> (<span class="k">auto</span>&amp; row : C) row.resize(n);
+    <span class="k">return</span> C;
+}
+
+<span class="k">void</span> benchmark() {
+    cout &lt;&lt; <span class="s">&quot;n,conventional_ms,strassen_ms,conventional_mults,strassen_mults\n&quot;</span>;
+    mt19937 rng(42);
+    <span class="k">for</span> (<span class="k">int</span> n : {64, 128, 256, 512, 1024}) {
+        Matrix A = zero(n), B = zero(n), C1, C2;
+        <span class="k">for</span> (Matrix* X : {&amp;A, &amp;B})
+            <span class="k">for</span> (<span class="k">auto</span>&amp; row : *X)
+                <span class="k">for</span> (<span class="k">auto</span>&amp; v : row) v = rng() % 100;
+        <span class="k">int</span> runs = n &lt;= 256 ? 9 : 3;
+        <span class="k">double</span> t1 = medianMs(runs, [&amp;] { multiplications = 0; C1 = conventional(A, B); });
+        <span class="k">long</span> <span class="k">long</span> m1 = multiplications;
+        <span class="k">double</span> t2 = medianMs(runs, [&amp;] { multiplications = 0; C2 = strassen(A, B, 64); });
+        <span class="k">if</span> (C1 != C2) { cerr &lt;&lt; <span class="s">&quot;results differ\n&quot;</span>; exit(1); }
+        cout &lt;&lt; n &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t1 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t2 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; m1 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; multiplications &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    }
+}
+
+<span class="k">int</span> main(<span class="k">int</span> argc, <span class="k">char</span>** argv) {
+    <span class="k">string</span> mode = argc &gt; 1 ? argv[1] : <span class="s">&quot;&quot;</span>;
+    <span class="k">if</span> (mode == <span class="s">&quot;bench&quot;</span>) { benchmark(); <span class="k">return</span> 0; }
+
+    <span class="k">int</span> n;
+    <span class="k">if</span> (!(cin &gt;&gt; n) || n &lt; 1) { cout &lt;&lt; <span class="s">&quot;Invalid size: n must be at least 1\n&quot;</span>; <span class="k">return</span> 0; }
+    Matrix A = zero(n), B = zero(n);
+    <span class="k">for</span> (Matrix* X : {&amp;A, &amp;B})
+        <span class="k">for</span> (<span class="k">auto</span>&amp; row : *X)
+            <span class="k">for</span> (<span class="k">auto</span>&amp; v : row)
+                <span class="k">if</span> (!(cin &gt;&gt; v)) { cout &lt;&lt; <span class="s">&quot;Invalid input: not enough numbers\n&quot;</span>; <span class="k">return</span> 0; }
+
+    Matrix check = conventional(A, B);
+    <span class="k">long</span> <span class="k">long</span> conventionalCount = multiplications;
+    multiplications = 0;
+    Matrix C = strassenAnySize(A, B, 1, mode == <span class="s">&quot;trace&quot;</span> &amp;&amp; n == 2);
+
+    cout &lt;&lt; <span class="s">&quot;Product:\n&quot;</span>;
+    <span class="k">for</span> (<span class="k">auto</span>&amp; row : C) {
+        <span class="k">for</span> (<span class="k">size_t</span> j = 0; j &lt; row.size(); ++j) cout &lt;&lt; (j ? <span class="s">&quot; &quot;</span> : <span class="s">&quot;&quot;</span>) &lt;&lt; row[j];
+        cout &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    }
+    cout &lt;&lt; <span class="s">&quot;Scalar multiplications: Strassen &quot;</span> &lt;&lt; multiplications &lt;&lt; <span class="s">&quot;, conventional &quot;</span>
+         &lt;&lt; conventionalCount &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    cout &lt;&lt; <span class="s">&quot;Matches conventional method: &quot;</span> &lt;&lt; (C == check ? <span class="s">&quot;yes&quot;</span> : <span class="s">&quot;NO&quot;</span>) &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+}
+</code></pre></details><details><summary>View common.h (38 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Small helpers shared by the six lab programs.</span>
+<span class="k">#pragma</span> once
+<span class="k">#include</span> &lt;algorithm&gt;
+<span class="k">#include</span> &lt;<span class="k">vector</span>&gt;
+
+<span class="k">#ifdef</span> _WIN32
+<span class="c">// High-resolution timer on Windows.</span>
+<span class="k">#ifndef</span> NOMINMAX
+<span class="k">#define</span> NOMINMAX
+<span class="k">#endif</span>
+<span class="k">#define</span> WIN32_LEAN_AND_MEAN
+<span class="k">#include</span> &lt;windows.h&gt;
+inline <span class="k">double</span> nowMs() {
+    LARGE_INTEGER ticks, perSecond;
+    QueryPerformanceCounter(&amp;ticks);
+    QueryPerformanceFrequency(&amp;perSecond);
+    <span class="k">return</span> 1000.0 * ticks.QuadPart / perSecond.QuadPart;
+}
+<span class="k">#else</span>
+<span class="k">#include</span> &lt;chrono&gt;
+inline <span class="k">double</span> nowMs() {
+    <span class="k">using</span> <span class="k">namespace</span> std::chrono;
+    <span class="k">return</span> duration&lt;<span class="k">double</span>, std::milli&gt;(steady_clock::now().time_since_epoch()).count();
+}
+<span class="k">#endif</span>
+
+<span class="c">// Median time of several runs, in milliseconds.</span>
+<span class="k">template</span> &lt;<span class="k">class</span> F&gt;
+<span class="k">double</span> medianMs(<span class="k">int</span> runs, F f) {
+    std::<span class="k">vector</span>&lt;<span class="k">double</span>&gt; t;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; runs; ++i) {
+        <span class="k">double</span> start = nowMs();
+        f();
+        t.push_back(nowMs() - start);
+    }
+    std::sort(t.begin(), t.end());
+    <span class="k">return</span> t[t.size() / 2];
+}
+</code></pre></details>
+<h2 id="dry-run-execution-trace">4. Dry run / execution trace</h2>
+<p>A = [3 1; 2 4], B = [5 2; 1 6]</p>
+<pre tabindex='0'>M1 = 77
+M2 = 30
+M3 = -12
+M4 = -16
+M5 = 24
+M6 = -7
+M7 = -21
+Product:
+16 12
+14 28
+Scalar multiplications: Strassen 7, conventional 8
+Matches conventional method: yes</pre>
+<p>Top left = M1 + M4 − M5 + M7 = 77 − 16 − 24 − 21 = 16.</p>
+<h2 id="test-cases">5. Test cases</h2>
+<div class='scroll'><table><thead><tr><th>No.</th><th>Type</th><th>Input</th><th>Expected and actual output</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>Normal</td><td>2 × 2 matrices</td><td>16 12 14 28</td><td>Pass</td></tr><tr><td>2</td><td>Boundary</td><td>1 × 1: 7 and −8</td><td>-56</td><td>Pass</td></tr><tr><td>3</td><td>Special</td><td>3 × 3, padded to 4 × 4</td><td>4 4 5 17 5 19 12 1 23</td><td>Pass</td></tr><tr><td>4</td><td>Invalid</td><td>n = 0</td><td>Invalid size</td><td>Pass</td></tr></tbody></table></div>
+<h2 id="sample-input-and-output">6. Sample input and output</h2>
+<div class="io"><h3>Normal: 2 × 2 matrices</h3><div><div><p>Input</p><pre tabindex='0'>2
+3 1
+2 4
+5 2
+1 6</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Product:
+16 12
+14 28
+Scalar multiplications: Strassen 7, conventional 8
+Matches conventional method: yes</pre></div></div></div><div class="io"><h3>Boundary: 1 × 1 with a negative value</h3><div><div><p>Input</p><pre tabindex='0'>1
+7
+-8</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Product:
+-56
+Scalar multiplications: Strassen 1, conventional 1
+Matches conventional method: yes</pre></div></div></div><div class="io"><h3>Special: 3 × 3, padded to 4 × 4</h3><div><div><p>Input</p><pre tabindex='0'>3
+2 0 1
+1 3 2
+0 1 4
+1 2 0
+4 1 3
+2 0 5</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Product:
+4 4 5
+17 5 19
+12 1 23
+Scalar multiplications: Strassen 49, conventional 27
+Matches conventional method: yes</pre></div></div></div><div class="io"><h3>Invalid: size 0</h3><div><div><p>Input</p><pre tabindex='0'>0</pre></div><div class="out"><p>Output</p><pre tabindex='0'>Invalid size: n must be at least 1</pre></div></div></div>
+<h2 id="time-and-space-complexity-analysis">7. Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>Time (all cases)</th><th>Extra space</th></tr></thead>
+<tbody><tr><td>Conventional</td><td>Θ(n³)</td><td>Θ(1)</td></tr>
+<tr><td>Strassen</td><td>Θ(n<sup>2.807</sup>)</td><td>Θ(n²)</td></tr></tbody></table></div>
+<h2 id="performance-observation">8. Performance observation</h2>
+<div class='scroll'><table class='num'><thead><tr><th scope='col'>n</th><th scope='col'>Conventional (ms)</th><th scope='col'>Strassen (ms)</th><th scope='col'>Conventional products</th><th scope='col'>Strassen products</th></tr></thead><tbody><tr><td>64</td><td>0.43</td><td>0.31</td><td>262,144</td><td>262,144</td></tr><tr><td>128</td><td>2.91</td><td>2.60</td><td>2,097,152</td><td>1,835,008</td></tr><tr><td>256</td><td>20.5</td><td>18.1</td><td>16,777,216</td><td>12,845,056</td></tr><tr><td>512</td><td>170</td><td>161</td><td>134,217,728</td><td>89,915,392</td></tr><tr><td>1,024</td><td>1,477</td><td>915</td><td>1,073,741,824</td><td>629,407,744</td></tr></tbody></table></div><figure class="chart"><div class="legend"><span class="s1">Conventional</span><span class="s2">Strassen</span></div><svg viewBox="0 0 700 340" role="img" aria-label="Time in milliseconds for Conventional and Strassen. The table above has the same values."><line class="grid" x1="62" x2="682" y1="288.0" y2="288.0"/><text class="dim" x="52" y="293.0" font-size="14" text-anchor="end">0.1</text><line class="grid" x1="62" x2="682" y1="233.2" y2="233.2"/><text class="dim" x="52" y="238.2" font-size="14" text-anchor="end">1</text><line class="grid" x1="62" x2="682" y1="178.4" y2="178.4"/><text class="dim" x="52" y="183.4" font-size="14" text-anchor="end">10</text><line class="grid" x1="62" x2="682" y1="123.6" y2="123.6"/><text class="dim" x="52" y="128.6" font-size="14" text-anchor="end">100</text><line class="grid" x1="62" x2="682" y1="68.8" y2="68.8"/><text class="dim" x="52" y="73.8" font-size="14" text-anchor="end">1,000</text><line class="grid" x1="62" x2="682" y1="14.0" y2="14.0"/><text class="dim" x="52" y="19.0" font-size="14" text-anchor="end">10,000</text><text class="dim" x="86.0" y="312" font-size="14" text-anchor="middle">64</text><text class="dim" x="229.0" y="312" font-size="14" text-anchor="middle">128</text><text class="dim" x="372.0" y="312" font-size="14" text-anchor="middle">256</text><text class="dim" x="515.0" y="312" font-size="14" text-anchor="middle">512</text><text class="dim" x="658.0" y="312" font-size="14" text-anchor="middle">1,024</text><text class="dim" x="372.0" y="335" font-size="14" text-anchor="middle">Matrix size n</text><g class="s1"><polyline points="86.0,253.5 229.0,207.8 372.0,161.3 515.0,111.0 658.0,59.5"/><g><title>Conventional, 64: 0.43 ms</title><circle class="dot" cx="86.0" cy="253.5" r="5"/><circle class="hit" cx="86.0" cy="253.5" r="14"/></g><g><title>Conventional, 128: 2.91 ms</title><circle class="dot" cx="229.0" cy="207.8" r="5"/><circle class="hit" cx="229.0" cy="207.8" r="14"/></g><g><title>Conventional, 256: 20.5 ms</title><circle class="dot" cx="372.0" cy="161.3" r="5"/><circle class="hit" cx="372.0" cy="161.3" r="14"/></g><g><title>Conventional, 512: 170 ms</title><circle class="dot" cx="515.0" cy="111.0" r="5"/><circle class="hit" cx="515.0" cy="111.0" r="14"/></g><g><title>Conventional, 1,024: 1,477 ms</title><circle class="dot" cx="658.0" cy="59.5" r="5"/><circle class="hit" cx="658.0" cy="59.5" r="14"/></g></g><g class="s2"><polyline points="86.0,260.8 229.0,210.5 372.0,164.3 515.0,112.3 658.0,70.9"/><g><title>Strassen, 64: 0.31 ms</title><circle class="dot" cx="86.0" cy="260.8" r="5"/><circle class="hit" cx="86.0" cy="260.8" r="14"/></g><g><title>Strassen, 128: 2.60 ms</title><circle class="dot" cx="229.0" cy="210.5" r="5"/><circle class="hit" cx="229.0" cy="210.5" r="14"/></g><g><title>Strassen, 256: 18.1 ms</title><circle class="dot" cx="372.0" cy="164.3" r="5"/><circle class="hit" cx="372.0" cy="164.3" r="14"/></g><g><title>Strassen, 512: 161 ms</title><circle class="dot" cx="515.0" cy="112.3" r="5"/><circle class="hit" cx="515.0" cy="112.3" r="14"/></g><g><title>Strassen, 1,024: 915 ms</title><circle class="dot" cx="658.0" cy="70.9" r="5"/><circle class="hit" cx="658.0" cy="70.9" r="14"/></g></g></svg><figcaption>Time in milliseconds. Each line up the scale is ten times slower than the one below.</figcaption></figure>
+<h2 id="comparison-with-alternative-approach">9. Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Strassen</th><th>Conventional</th></tr></thead>
+<tbody><tr><td>Products per split</td><td>7</td><td>8</td></tr>
+<tr><td>Memory</td><td>Needs extra blocks</td><td>Only the result</td></tr>
+<tr><td>Best for</td><td>Large matrices</td><td>Small matrices</td></tr></tbody></table></div>
+<h2 id="brief-conclusion">10. Brief conclusion</h2>
+<ul><li>At n = 1024, Strassen was 1.6 times faster.</li>
+<li>For small matrices the extra additions cancel the saving, so the program switches to the conventional method at n ≤ 64.</li></ul>
+<h2 id="references">References</h2>
+<ul><li>V. Strassen, “Gaussian elimination is not optimal”, <cite>Numerische Mathematik</cite> 13, 1969.</li>
+<li>T. H. Cormen et al., <cite>Introduction to Algorithms</cite>.</li></ul>
+<p class="next"><a href="theory-strassen.html">Theory: Strassen</a><a href="lab-combinatorial.html">Next: Combinatorial</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

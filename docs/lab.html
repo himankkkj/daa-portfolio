@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab programs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html">Theory</a><a href="lab.html" aria-current=page>Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><h1>Lab</h1><p>Six C++ programs, each tested and timed against another way of solving the same problem. The last column shows which one won at the largest size.</p></div></div><div class="wrap"><ul class="topics"><li><a href="lab-strassen.html"><strong>Strassen’s matrix multiplication</strong><span>Compared with the conventional triple loop, up to 1024 × 1024.</span><span class="cost">Strassen: 1.6× faster</span></a></li><li><a href="lab-combinatorial.html"><strong>Generating combinatorial objects</strong><span>Gray code order compared with plain counting order.</span><span class="cost">Gray code: 28× faster</span></a></li><li><a href="lab-topological-sort.html"><strong>Topological sorting with DFS</strong><span>Compared with Kahn’s algorithm, and reports the cycle if there is one.</span><span class="cost">Kahn: 1.9× faster</span></a></li><li><a href="lab-skip-list.html"><strong>Skip lists</strong><span>Compared with the red-black tree behind std::set.</span><span class="cost">std::set: 1.9× faster</span></a></li><li><a href="lab-boyer-moore.html"><strong>Boyer–Moore pattern matching</strong><span>Compared with brute force on up to four million characters.</span><span class="cost">Boyer–Moore: 4.5× faster</span></a></li><li><a href="lab-tsp.html"><strong>Travelling salesperson by branch and bound</strong><span>Compared with trying every route, up to 12 cities.</span><span class="cost">Branch and bound: 412× faster</span></a></li></ul></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

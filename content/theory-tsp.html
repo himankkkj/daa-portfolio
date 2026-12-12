@@ -1,0 +1,74 @@
+<h2>Introduction</h2>
+<p>A salesperson must visit every city once and return home as cheaply as possible. With n cities there are (n − 1)! routes from a fixed start. The problem is NP-hard, and no polynomial-time algorithm for it is known. Branch and bound finds the exact answer while skipping routes that cannot win.</p>
+
+<h2>Description</h2>
+<ul>
+  <li><strong>Branch:</strong> a partial route, such as 0-3, is extended by one city at a time, which forms a tree.</li>
+  <li><strong>Bound:</strong> for each partial route, compute a cost that no completion can go below.</li>
+  <li><strong>Prune:</strong> if the bound is no better than the best complete tour so far, drop that whole part of the tree.</li>
+</ul>
+<h3>The bound: reducing the matrix</h3>
+<p>Subtract the smallest value from each row, then from each column. The total subtracted is a lower bound for every tour. Going from u to v:</p>
+<pre>bound(child) = bound(parent) + reduced[u][v] + (cost of reducing again)</pre>
+<p>Before reducing again, cross out row u, column v, and the entry from v back to the start.</p>
+<p><strong>Least cost first:</strong> always expand the live state with the lowest bound.</p>
+
+<h2>Worked examples</h2>
+<h3>Example 1: reducing a 4 × 4 matrix</h3>
+<p>Rows are the city being left, columns the city being entered.</p>
+<pre>     0   1   2   3   smallest            0   1   2   3
+0    ∞  12   9  15      9           0    ∞   3   0   6
+1   11   ∞   8   6      6           1    5   ∞   2   0
+2    7  10   ∞  13      7           2    0   3   ∞   6
+3   14   5  16   ∞      5           3    9   0  11   ∞</pre>
+<p>The rows give 9 + 6 + 7 + 5 = 27. Every column now contains a zero, so columns add nothing. The root’s bound is <strong>27</strong>.</p>
+<p>Now go from 0 to 3. That entry is 6. Cross out row 0, column 3 and entry (3, 0). Row 1 becomes ∞ with 5 and 2 left, so it can be reduced by 2. Nothing else can be. The bound is 27 + 6 + 2 = <strong>35</strong>.</p>
+<h3>Example 2: the full search on that matrix</h3>
+{{figure}}
+<h3>Example 3: missing roads</h3>
+<p>Give a missing road the cost ∞. Take four cities with 0→1 = 3, 1→2 = 5, 2→3 = 2, 3→0 = 4, 0→3 = 8, 2→0 = 6, 3→1 = 7 and no other roads. City 1 leads only to 2, so every tour contains 1→2. The route 0-3-1-2-0 costs 8 + 7 + 5 + 6 = 26, and 0-1-2-3-0 costs 3 + 5 + 2 + 4 = <strong>14</strong>, which is the best.</p>
+
+<h2>Algorithm – pseudocode</h2>
+<pre>TSP-BRANCH-AND-BOUND(cost)
+    best ← ∞
+    root ← route [0], matrix = cost, bound = REDUCE(cost)
+    put root in a priority queue ordered by bound
+    while the queue is not empty
+        s ← state with the lowest bound
+        if s.bound ≥ best    stop
+        u ← last city of s
+        for each unvisited city v with a road from u
+            if s.route + v contains every city
+                best ← min(best, cost of the route and the road home)
+            else
+                c ← copy of s, extended to v
+                cross out row u, column v and entry (v, 0)
+                c.bound ← s.bound + s.matrix[u][v] + REDUCE(c.matrix)
+                if c.bound &lt; best    add c to the queue
+    return best
+
+REDUCE(M)
+    subtract each row’s minimum, then each column’s minimum
+    return the total subtracted</pre>
+
+<h2>Time &amp; space complexity analysis</h2>
+<ul>
+  <li><strong>Each state</strong> costs Θ(n²) to copy and reduce.</li>
+  <li><strong>Worst case:</strong> pruning removes nothing, and the tree has O((n − 1)!) states, so the time is O(n² · n!) as a safe upper limit.</li>
+  <li><strong>In practice</strong> far fewer states are expanded.</li>
+  <li><strong>Space:</strong> Θ(n²) for each live state, and the queue can hold exponentially many.</li>
+</ul>
+
+<h2>Applications</h2>
+<ul>
+  <li>Planning delivery and collection rounds.</li>
+  <li>Ordering the holes a machine drills in a circuit board.</li>
+  <li>Sequencing jobs when the set-up time depends on the previous job.</li>
+</ul>
+
+<h2>References</h2>
+<ul>
+  <li>J. D. C. Little, K. G. Murty, D. W. Sweeney and C. Karel, “An algorithm for the traveling salesman problem”, <cite>Operations Research</cite> 11(6), 1963.</li>
+  <li>E. Horowitz, S. Sahni and S. Rajasekaran, <cite>Computer Algorithms</cite>, chapter on branch and bound.</li>
+  <li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>, section on branch and bound.</li>
+</ul>

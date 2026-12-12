@@ -1,0 +1,412 @@
+{
+ "strassen": {
+  "trace_input": "2\n3 1\n2 4\n5 2\n1 6\n",
+  "trace": "M1 = 77\nM2 = 30\nM3 = -12\nM4 = -16\nM5 = 24\nM6 = -7\nM7 = -21\nProduct:\n16 12\n14 28\nScalar multiplications: Strassen 7, conventional 8\nMatches conventional method: yes\n",
+  "tests": [
+   {
+    "title": "Normal: 2 × 2 matrices",
+    "input": "2\n3 1\n2 4\n5 2\n1 6\n",
+    "output": "Product:\n16 12\n14 28\nScalar multiplications: Strassen 7, conventional 8\nMatches conventional method: yes\n"
+   },
+   {
+    "title": "Boundary: 1 × 1 with a negative value",
+    "input": "1\n7\n-8\n",
+    "output": "Product:\n-56\nScalar multiplications: Strassen 1, conventional 1\nMatches conventional method: yes\n"
+   },
+   {
+    "title": "Special: 3 × 3, padded to 4 × 4",
+    "input": "3\n2 0 1\n1 3 2\n0 1 4\n1 2 0\n4 1 3\n2 0 5\n",
+    "output": "Product:\n4 4 5\n17 5 19\n12 1 23\nScalar multiplications: Strassen 49, conventional 27\nMatches conventional method: yes\n"
+   },
+   {
+    "title": "Invalid: size 0",
+    "input": "0\n",
+    "output": "Invalid size: n must be at least 1\n"
+   }
+  ],
+  "bench": [
+   [
+    "n",
+    "conventional_ms",
+    "strassen_ms",
+    "conventional_mults",
+    "strassen_mults"
+   ],
+   [
+    "64",
+    "0.4255",
+    "0.313",
+    "262144",
+    "262144"
+   ],
+   [
+    "128",
+    "2.9094",
+    "2.5967",
+    "2097152",
+    "1835008"
+   ],
+   [
+    "256",
+    "20.5175",
+    "18.0773",
+    "16777216",
+    "12845056"
+   ],
+   [
+    "512",
+    "170.028",
+    "160.903",
+    "134217728",
+    "89915392"
+   ],
+   [
+    "1024",
+    "1477.49",
+    "914.61",
+    "1073741824",
+    "629407744"
+   ]
+  ]
+ },
+ "combinatorial": {
+  "trace_input": "3 2\n",
+  "trace": "Permutations of 3:\n{1 2 3} {1 3 2} {2 1 3} {2 3 1} {3 1 2} {3 2 1}\ncount = 6\nCombinations of 3 choose 2:\n{1 2} {1 3} {2 3} \ncount = 3\nSubsets in Gray code order:\nstep 0: {}\nstep 1: add 1 -> {1}\nstep 2: add 2 -> {1 2}\nstep 3: remove 1 -> {2}\nstep 4: add 3 -> {2 3}\nstep 5: add 1 -> {1 2 3}\nstep 6: remove 2 -> {1 3}\nstep 7: remove 1 -> {3}\ncount = 8\n",
+  "tests": [
+   {
+    "title": "Normal: n = 3, k = 2",
+    "input": "3 2\n",
+    "output": "Permutations of 3:\n{1 2 3} {1 3 2} {2 1 3} {2 3 1} {3 1 2} {3 2 1}\ncount = 6\nCombinations of 3 choose 2:\n{1 2} {1 3} {2 3} \ncount = 3\nSubsets in Gray code order:\n{} {1} {1 2} {2} {2 3} {1 2 3} {1 3} {3} \ncount = 8\n"
+   },
+   {
+    "title": "Boundary: n = 1, k = 1",
+    "input": "1 1\n",
+    "output": "Permutations of 1:\n{1} \ncount = 1\nCombinations of 1 choose 1:\n{1} \ncount = 1\nSubsets in Gray code order:\n{} {1} \ncount = 2\n"
+   },
+   {
+    "title": "Special: choosing nothing, k = 0",
+    "input": "2 0\n",
+    "output": "Permutations of 2:\n{1 2} {2 1} \ncount = 2\nCombinations of 2 choose 0:\n{} \ncount = 1\nSubsets in Gray code order:\n{} {1} {1 2} {2} \ncount = 4\n"
+   },
+   {
+    "title": "Invalid: k larger than n",
+    "input": "3 5\n",
+    "output": "Invalid input: need 1 <= n <= 8 and 0 <= k <= n\n"
+   }
+  ],
+  "bench": [
+   [
+    "n",
+    "counting_ms",
+    "gray_ms",
+    "subsets"
+   ],
+   [
+    "16",
+    "2.2134",
+    "0.1185",
+    "65536"
+   ],
+   [
+    "18",
+    "8.2309",
+    "0.3199",
+    "262144"
+   ],
+   [
+    "20",
+    "34.3623",
+    "1.2804",
+    "1048576"
+   ],
+   [
+    "22",
+    "144.731",
+    "5.1885",
+    "4194304"
+   ],
+   [
+    "24",
+    "587.369",
+    "21.1403",
+    "16777216"
+   ]
+  ]
+ },
+ "topological_sort": {
+  "trace_input": "6 7\n0 2\n0 3\n1 3\n1 4\n2 5\n3 5\n4 5\n",
+  "trace": "start  0\nvisit  2 from 0\nvisit  5 from 2\nfinish 5\nfinish 2\nvisit  3 from 0\nskip   5 from 3 (already finished)\nfinish 3\nfinish 0\nstart  1\nskip   3 from 1 (already finished)\nvisit  4 from 1\nskip   5 from 4 (already finished)\nfinish 4\nfinish 1\nDFS order:  1 4 0 3 2 5\nKahn order: 0 1 2 3 4 5\nBoth valid: yes\n",
+  "tests": [
+   {
+    "title": "Normal: 6 vertices, 7 edges",
+    "input": "6 7\n0 2\n0 3\n1 3\n1 4\n2 5\n3 5\n4 5\n",
+    "output": "DFS order:  1 4 0 3 2 5\nKahn order: 0 1 2 3 4 5\nBoth valid: yes\n"
+   },
+   {
+    "title": "Boundary: one vertex, no edges",
+    "input": "1 0\n",
+    "output": "DFS order:  0\nKahn order: 0\nBoth valid: yes\n"
+   },
+   {
+    "title": "Special: graph with a cycle",
+    "input": "4 4\n0 1\n1 2\n2 3\n3 1\n",
+    "output": "No topological order. Cycle: 1 2 3 1\nKahn placed 1 of 4 vertices\n"
+   },
+   {
+    "title": "Special: disconnected graph",
+    "input": "5 2\n3 1\n4 2\n",
+    "output": "DFS order:  4 3 2 1 0\nKahn order: 0 3 4 1 2\nBoth valid: yes\n"
+   }
+  ],
+  "bench": [
+   [
+    "V",
+    "dfs_ms",
+    "kahn_ms",
+    "E"
+   ],
+   [
+    "20000",
+    "1.1555",
+    "0.7543",
+    "100000"
+   ],
+   [
+    "40000",
+    "1.7886",
+    "1.4418",
+    "200000"
+   ],
+   [
+    "80000",
+    "7.7127",
+    "3.4161",
+    "400000"
+   ],
+   [
+    "160000",
+    "12.1593",
+    "9.2579",
+    "800000"
+   ],
+   [
+    "320000",
+    "51.4865",
+    "27.7552",
+    "1600000"
+   ]
+  ]
+ },
+ "skip_list": {
+  "trace_input": "I 12\nI 25\nI 7\nI 31\nI 19\nI 44\nI 38\nP\nS 38\n",
+  "trace": "insert 12: added\ninsert 25: added\ninsert 7: added\ninsert 31: added\ninsert 19: added\ninsert 44: added\ninsert 38: added\nL2: 25\nL1: 12 25 38\nL0: 7 12 19 25 31 38 44\nsearching 38\n  level 2: move right to 25\n  level 2: next is end, go down\n  level 1: next is 38, go down\n  level 0: move right to 31\n  level 0: next is 38, stop\nsearch 38: found\n",
+  "tests": [
+   {
+    "title": "Normal: insert, search, erase",
+    "input": "I 12\nI 25\nI 7\nI 31\nI 19\nS 25\nD 25\nS 25\nP\n",
+    "output": "insert 12: added\ninsert 25: added\ninsert 7: added\ninsert 31: added\ninsert 19: added\nsearch 25: found\nerase 25: removed\nsearch 25: not found\nL1: 12\nL0: 7 12 19 31\n"
+   },
+   {
+    "title": "Boundary: empty list and single key",
+    "input": "S 5\nD 5\nI 5\nD 5\nS 5\n",
+    "output": "search 5: not found\nerase 5: not found\ninsert 5: added\nerase 5: removed\nsearch 5: not found\n"
+   },
+   {
+    "title": "Special: duplicate and negative keys",
+    "input": "I 10\nI 10\nI -4\nI 0\nP\n",
+    "output": "insert 10: added\ninsert 10: already present\ninsert -4: added\ninsert 0: added\nL2: -4\nL1: -4 10\nL0: -4 0 10\n"
+   }
+  ],
+  "bench": [
+   [
+    "n",
+    "skip_search_ms",
+    "set_search_ms",
+    "skip_insert_ms",
+    "set_insert_ms"
+   ],
+   [
+    "10000",
+    "0.9678",
+    "0.544",
+    "3.7604",
+    "2.3054"
+   ],
+   [
+    "20000",
+    "2.4611",
+    "1.4483",
+    "4.2662",
+    "2.4947"
+   ],
+   [
+    "40000",
+    "7.6588",
+    "3.182",
+    "11.0644",
+    "7.1128"
+   ],
+   [
+    "80000",
+    "15.319",
+    "8.0944",
+    "23.8383",
+    "12.3907"
+   ],
+   [
+    "160000",
+    "43.0378",
+    "23.024",
+    "66.9019",
+    "29.702"
+   ]
+  ]
+ },
+ "boyer_moore": {
+  "trace_input": "a pattern in plain paper\npaper\n",
+  "trace": "at 0: text 't' against 'r', bad character 5, good suffix 1, shift 5\nat 5: text ' ' against 'r', bad character 5, good suffix 1, shift 5\nat 10: text 'l' against 'r', bad character 5, good suffix 1, shift 5\nat 15: text 'p' against 'r', bad character 2, good suffix 1, shift 2\nat 17: text 'p' against 'r', bad character 2, good suffix 1, shift 2\nat 19: match, shift 5\nMatches at: 19\nComparisons: Boyer-Moore 10, brute force 27\nSame answer as brute force: yes\n",
+  "tests": [
+   {
+    "title": "Normal: one match",
+    "input": "a pattern in plain paper\npaper\n",
+    "output": "Matches at: 19\nComparisons: Boyer-Moore 10, brute force 27\nSame answer as brute force: yes\n"
+   },
+   {
+    "title": "Boundary: pattern longer than the text",
+    "input": "dfs\nalgorithm\n",
+    "output": "Matches at: none\nComparisons: Boyer-Moore 0, brute force 0\nSame answer as brute force: yes\n"
+   },
+   {
+    "title": "Special: overlapping matches",
+    "input": "abababab\nabab\n",
+    "output": "Matches at: 0 2 4\nComparisons: Boyer-Moore 12, brute force 14\nSame answer as brute force: yes\n"
+   },
+   {
+    "title": "Special: no match",
+    "input": "hubballi dharwad\nbelagavi\n",
+    "output": "Matches at: none\nComparisons: Boyer-Moore 3, brute force 11\nSame answer as brute force: yes\n"
+   }
+  ],
+  "bench": [
+   [
+    "n",
+    "brute_ms",
+    "bm_ms",
+    "brute_comparisons",
+    "bm_comparisons"
+   ],
+   [
+    "250000",
+    "0.3319",
+    "0.0843",
+    "259985",
+    "26269"
+   ],
+   [
+    "500000",
+    "0.9249",
+    "0.1517",
+    "519952",
+    "52696"
+   ],
+   [
+    "1000000",
+    "1.356",
+    "0.2999",
+    "1039843",
+    "102729"
+   ],
+   [
+    "2000000",
+    "2.7224",
+    "0.618",
+    "2080299",
+    "210173"
+   ],
+   [
+    "4000000",
+    "5.4759",
+    "1.2173",
+    "4159367",
+    "405887"
+   ]
+  ]
+ },
+ "tsp": {
+  "trace_input": "4\n0 12 9 15\n11 0 8 6\n7 10 0 13\n14 5 16 0\n",
+  "trace": "expand 0 (bound 27)\n  child 0-1 bound 41\n  child 0-2 bound 35\n  child 0-3 bound 35\nexpand 0-2 (bound 35)\n  child 0-2-1 bound 39\n  child 0-2-3 bound 38\nexpand 0-3 (bound 35)\n  child 0-3-1 bound 35\n  child 0-3-2 bound 52\nexpand 0-3-1 (bound 35)\n  tour 0-3-1-2-0 costs 35\nBest tour: 0-3-1-2-0\nCost: 35\nStates expanded: 4, tours tried by brute force: 6\nSame cost as brute force: yes\n",
+  "tests": [
+   {
+    "title": "Normal: 4 cities",
+    "input": "4\n0 12 9 15\n11 0 8 6\n7 10 0 13\n14 5 16 0\n",
+    "output": "Best tour: 0-3-1-2-0\nCost: 35\nStates expanded: 4, tours tried by brute force: 6\nSame cost as brute force: yes\n"
+   },
+   {
+    "title": "Boundary: 2 cities",
+    "input": "2\n0 4\n9 0\n",
+    "output": "Best tour: 0-1-0\nCost: 13\nStates expanded: 1, tours tried by brute force: 1\nSame cost as brute force: yes\n"
+   },
+   {
+    "title": "Special: some roads missing",
+    "input": "4\n0 3 -1 8\n-1 0 5 -1\n6 -1 0 2\n4 7 -1 0\n",
+    "output": "Best tour: 0-1-2-3-0\nCost: 14\nStates expanded: 3, tours tried by brute force: 6\nSame cost as brute force: yes\n"
+   },
+   {
+    "title": "Special: no possible tour",
+    "input": "3\n0 2 -1\n3 0 -1\n4 1 0\n",
+    "output": "No tour visits every city\nStates expanded: 2, tours tried by brute force: 2\nSame cost as brute force: yes\n"
+   }
+  ],
+  "bench": [
+   [
+    "n",
+    "brute_ms",
+    "bnb_ms",
+    "tours_tried",
+    "states_expanded"
+   ],
+   [
+    "7",
+    "0.00604",
+    "0.03806",
+    "720",
+    "8"
+   ],
+   [
+    "8",
+    "0.03602",
+    "0.06696",
+    "5040",
+    "11"
+   ],
+   [
+    "9",
+    "0.38928",
+    "0.20176",
+    "40320",
+    "17"
+   ],
+   [
+    "10",
+    "3.77068",
+    "0.3131",
+    "362880",
+    "25"
+   ],
+   [
+    "11",
+    "32.4247",
+    "0.50872",
+    "3628800",
+    "37"
+   ],
+   [
+    "12",
+    "387.734",
+    "0.94066",
+    "39916800",
+    "58"
+   ]
+  ]
+ }
+}

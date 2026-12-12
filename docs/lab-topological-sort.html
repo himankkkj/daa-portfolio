@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topological sorting with DFS lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%236b1724'/%3E%3Crect x='2' y='5' width='6' height='3' fill='%23ffd84d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav class="wrap" aria-label="Main"><a href="index.html">DAA portfolio</a><a href="about.html">About me</a><a href="index.html">Overview</a><a href="theory.html">Theory</a><a href="lab.html" aria-current=page>Lab</a></nav></header>
+<main id="main">
+<div class="title"><div class="wrap"><nav class="bar" aria-label="Lab topics"><a href="lab.html">All labs</a><a href="lab-strassen.html">Strassen</a><a href="lab-combinatorial.html">Combinatorial</a><a href="lab-topological-sort.html" aria-current=page>Topological sort</a><a href="lab-skip-list.html">Skip lists</a><a href="lab-boyer-moore.html">Boyer–Moore</a><a href="lab-tsp.html">TSP</a></nav><h1>Topological sorting with DFS</h1><p>Compared with Kahn’s algorithm, and reports the cycle if there is one.</p></div></div><div class="wrap read"><nav class="toc" aria-label="On this page"><ul><li><a href="#introduction">Introduction</a></li><li><a href="#problem-definition">Problem definition</a></li><li><a href="#c-code">C++ code</a></li><li><a href="#dry-run-execution-trace">Dry run / execution trace</a></li><li><a href="#test-cases">Test cases</a></li><li><a href="#sample-input-and-output">Sample input and output</a></li><li><a href="#time-and-space-complexity-analysis">Time &amp; space complexity analysis</a></li><li><a href="#performance-observation">Performance observation</a></li><li><a href="#comparison-with-alternative-approach">Comparison with alternative approach</a></li><li><a href="#brief-conclusion">Brief conclusion</a></li><li><a href="#references">References</a></li></ul></nav><article><h2 id="introduction">1. Introduction</h2>
+<p>A topological order lists the vertices of a directed graph so that every edge points forwards. This lab finds one with DFS, detects cycles, and compares the result with Kahn’s algorithm.</p>
+<h2 id="problem-definition">2. Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> V, E and E pairs “u v”, meaning u comes before v.</li>
+<li><strong>Output:</strong> a valid order, or the cycle that makes one impossible.</li>
+<li><strong>Constraint:</strong> vertices are numbered 0 to V − 1.</li>
+</ul>
+<h2 id="c-code">3. C++ code</h2>
+<details><summary>View topological_sort.cpp (133 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Topological sorting by depth-first search, compared with Kahn&#x27;s algorithm.</span>
+<span class="c">// Input: V E, then E lines &quot;u v&quot; meaning u must come before v. Vertices are 0..V-1.</span>
+<span class="k">#include</span> &lt;cstdlib&gt;
+<span class="k">#include</span> &lt;iostream&gt;
+<span class="k">#include</span> &lt;queue&gt;
+<span class="k">#include</span> &lt;random&gt;
+<span class="k">#include</span> &lt;<span class="k">string</span>&gt;
+<span class="k">#include</span> <span class="s">&quot;common.h&quot;</span>
+<span class="k">using</span> <span class="k">namespace</span> std;
+
+<span class="k">using</span> Graph = <span class="k">vector</span>&lt;<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&gt;;
+<span class="k">enum</span> Colour { WHITE, GREY, BLACK };  <span class="c">// not seen, on the current path, finished</span>
+
+<span class="k">struct</span> Result {
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; order;  <span class="c">// filled when the graph is a DAG</span>
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; cycle;  <span class="c">// filled when it is not</span>
+};
+
+<span class="c">// DFS with an explicit stack.</span>
+Result dfsSort(<span class="k">const</span> Graph&amp; g, <span class="k">bool</span> trace = <span class="k">false</span>) {
+    <span class="k">int</span> n = g.size();
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; colour(n, WHITE), next(n, 0), path;
+    Result r;
+    <span class="k">for</span> (<span class="k">int</span> s = 0; s &lt; n; ++s) {
+        <span class="k">if</span> (colour[s] != WHITE) <span class="k">continue</span>;
+        colour[s] = GREY;
+        path.push_back(s);
+        <span class="k">if</span> (trace) cout &lt;&lt; <span class="s">&quot;start  &quot;</span> &lt;&lt; s &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+        <span class="k">while</span> (!path.empty()) {
+            <span class="k">int</span> u = path.back();
+            <span class="k">if</span> (next[u] == (<span class="k">int</span>)g[u].size()) {  <span class="c">// all neighbours done</span>
+                colour[u] = BLACK;
+                r.order.push_back(u);
+                path.pop_back();
+                <span class="k">if</span> (trace) cout &lt;&lt; <span class="s">&quot;finish &quot;</span> &lt;&lt; u &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+                <span class="k">continue</span>;
+            }
+            <span class="k">int</span> v = g[u][next[u]++];
+            <span class="k">if</span> (colour[v] == GREY) {  <span class="c">// back edge: cycle</span>
+                r.cycle.assign(find(path.begin(), path.end(), v), path.end());
+                r.cycle.push_back(v);
+                r.order.clear();
+                <span class="k">return</span> r;
+            }
+            <span class="k">if</span> (colour[v] == WHITE) {
+                colour[v] = GREY;
+                path.push_back(v);
+                <span class="k">if</span> (trace) cout &lt;&lt; <span class="s">&quot;visit  &quot;</span> &lt;&lt; v &lt;&lt; <span class="s">&quot; from &quot;</span> &lt;&lt; u &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+            } <span class="k">else</span> <span class="k">if</span> (trace) {
+                cout &lt;&lt; <span class="s">&quot;skip   &quot;</span> &lt;&lt; v &lt;&lt; <span class="s">&quot; from &quot;</span> &lt;&lt; u &lt;&lt; <span class="s">&quot; (already finished)\n&quot;</span>;
+            }
+        }
+    }
+    reverse(r.order.begin(), r.order.end());
+    <span class="k">return</span> r;
+}
+
+<span class="c">// Kahn&#x27;s algorithm: remove vertices with in-degree 0.</span>
+<span class="k">vector</span>&lt;<span class="k">int</span>&gt; kahnSort(<span class="k">const</span> Graph&amp; g) {
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; indegree(g.size(), 0), order;
+    <span class="k">for</span> (<span class="k">auto</span>&amp; out : g) <span class="k">for</span> (<span class="k">int</span> v : out) ++indegree[v];
+    queue&lt;<span class="k">int</span>&gt; ready;
+    <span class="k">for</span> (<span class="k">size_t</span> v = 0; v &lt; g.size(); ++v) <span class="k">if</span> (!indegree[v]) ready.push(v);
+    <span class="k">while</span> (!ready.empty()) {
+        <span class="k">int</span> u = ready.front();
+        ready.pop();
+        order.push_back(u);
+        <span class="k">for</span> (<span class="k">int</span> v : g[u]) <span class="k">if</span> (--indegree[v] == 0) ready.push(v);
+    }
+    <span class="k">return</span> order;
+}
+
+<span class="k">bool</span> valid(<span class="k">const</span> Graph&amp; g, <span class="k">const</span> <span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; order) {
+    <span class="k">if</span> (order.size() != g.size()) <span class="k">return</span> <span class="k">false</span>;
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; position(g.size());
+    <span class="k">for</span> (<span class="k">size_t</span> i = 0; i &lt; order.size(); ++i) position[order[i]] = i;
+    <span class="k">for</span> (<span class="k">size_t</span> u = 0; u &lt; g.size(); ++u)
+        <span class="k">for</span> (<span class="k">int</span> v : g[u]) <span class="k">if</span> (position[u] &gt;= position[v]) <span class="k">return</span> <span class="k">false</span>;
+    <span class="k">return</span> <span class="k">true</span>;
+}
+
+<span class="k">void</span> benchmark() {
+    cout &lt;&lt; <span class="s">&quot;V,dfs_ms,kahn_ms,E\n&quot;</span>;
+    mt19937 rng(42);
+    <span class="k">for</span> (<span class="k">int</span> n : {20000, 40000, 80000, 160000, 320000}) {
+        <span class="c">// Random DAG</span>
+        <span class="k">vector</span>&lt;<span class="k">int</span>&gt; label(n);
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) label[i] = i;
+        shuffle(label.begin(), label.end(), rng);
+        Graph g(n);
+        <span class="k">int</span> edges = 5 * n;
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; edges; ++i) {
+            <span class="k">int</span> a = rng() % n, b = rng() % n;
+            <span class="k">while</span> (a == b) b = rng() % n;
+            g[label[min(a, b)]].push_back(label[max(a, b)]);
+        }
+        <span class="k">vector</span>&lt;<span class="k">int</span>&gt; o1, o2;
+        <span class="k">double</span> t1 = medianMs(9, [&amp;] { o1 = dfsSort(g).order; });
+        <span class="k">double</span> t2 = medianMs(9, [&amp;] { o2 = kahnSort(g); });
+        <span class="k">if</span> (!valid(g, o1) || !valid(g, o2)) { cerr &lt;&lt; <span class="s">&quot;bad order\n&quot;</span>; exit(1); }
+        cout &lt;&lt; n &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t1 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; t2 &lt;&lt; <span class="s">&quot;,&quot;</span> &lt;&lt; edges &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+    }
+}
+
+<span class="k">int</span> main(<span class="k">int</span> argc, <span class="k">char</span>** argv) {
+    <span class="k">string</span> mode = argc &gt; 1 ? argv[1] : <span class="s">&quot;&quot;</span>;
+    <span class="k">if</span> (mode == <span class="s">&quot;bench&quot;</span>) { benchmark(); <span class="k">return</span> 0; }
+
+    <span class="k">int</span> n, m;
+    <span class="k">if</span> (!(cin &gt;&gt; n &gt;&gt; m) || n &lt; 1 || m &lt; 0) { cout &lt;&lt; <span class="s">&quot;Invalid input\n&quot;</span>; <span class="k">return</span> 0; }
+    Graph g(n);
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; m; ++i) {
+        <span class="k">int</span> u, v;
+        <span class="k">if</span> (!(cin &gt;&gt; u &gt;&gt; v) || u &lt; 0 || v &lt; 0 || u &gt;= n || v &gt;= n) {
+            cout &lt;&lt; <span class="s">&quot;Invalid edge\n&quot;</span>;
+            <span class="k">return</span> 0;
+        }
+        g[u].push_back(v);
+    }
+    Result r = dfsSort(g, mode == <span class="s">&quot;trace&quot;</span>);
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; k = kahnSort(g);
+    <span class="k">if</span> (!r.cycle.empty()) {
+        cout &lt;&lt; <span class="s">&quot;No topological order. Cycle:&quot;</span>;
+        <span class="k">for</span> (<span class="k">int</span> v : r.cycle) cout &lt;&lt; <span class="s">&quot; &quot;</span> &lt;&lt; v;
+        cout &lt;&lt; <span class="s">&quot;\nKahn placed &quot;</span> &lt;&lt; k.size() &lt;&lt; <span class="s">&quot; of &quot;</span> &lt;&lt; n &lt;&lt; <span class="s">&quot; vertices\n&quot;</span>;
+        <span class="k">return</span> 0;
+    }
+    cout &lt;&lt; <span class="s">&quot;DFS order: &quot;</span>;
+    <span class="k">for</span> (<span class="k">int</span> v : r.order) cout &lt;&lt; <span class="s">&quot; &quot;</span> &lt;&lt; v;
+    cout &lt;&lt; <span class="s">&quot;\nKahn order:&quot;</span>;
+    <span class="k">for</span> (<span class="k">int</span> v : k) cout &lt;&lt; <span class="s">&quot; &quot;</span> &lt;&lt; v;
+    cout &lt;&lt; <span class="s">&quot;\nBoth valid: &quot;</span> &lt;&lt; (valid(g, r.order) &amp;&amp; valid(g, k) ? <span class="s">&quot;yes&quot;</span> : <span class="s">&quot;NO&quot;</span>) &lt;&lt; <span class="s">&quot;\n&quot;</span>;
+}
+</code></pre></details><details><summary>View common.h (38 lines)</summary><div class="code-head"><button type="button" data-copy hidden>Copy code</button></div><pre tabindex="0"><code><span class="c">// Small helpers shared by the six lab programs.</span>
+<span class="k">#pragma</span> once
+<span class="k">#include</span> &lt;algorithm&gt;
+<span class="k">#include</span> &lt;<span class="k">vector</span>&gt;
+
+<span class="k">#ifdef</span> _WIN32
+<span class="c">// High-resolution timer on Windows.</span>
+<span class="k">#ifndef</span> NOMINMAX
+<span class="k">#define</span> NOMINMAX
+<span class="k">#endif</span>
+<span class="k">#define</span> WIN32_LEAN_AND_MEAN
+<span class="k">#include</span> &lt;windows.h&gt;
+inline <span class="k">double</span> nowMs() {
+    LARGE_INTEGER ticks, perSecond;
+    QueryPerformanceCounter(&amp;ticks);
+    QueryPerformanceFrequency(&amp;perSecond);
+    <span class="k">return</span> 1000.0 * ticks.QuadPart / perSecond.QuadPart;
+}
+<span class="k">#else</span>
+<span class="k">#include</span> &lt;chrono&gt;
+inline <span class="k">double</span> nowMs() {
+    <span class="k">using</span> <span class="k">namespace</span> std::chrono;
+    <span class="k">return</span> duration&lt;<span class="k">double</span>, std::milli&gt;(steady_clock::now().time_since_epoch()).count();
+}
+<span class="k">#endif</span>
+
+<span class="c">// Median time of several runs, in milliseconds.</span>
+<span class="k">template</span> &lt;<span class="k">class</span> F&gt;
+<span class="k">double</span> medianMs(<span class="k">int</span> runs, F f) {
+    std::<span class="k">vector</span>&lt;<span class="k">double</span>&gt; t;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; runs; ++i) {
+        <span class="k">double</span> start = nowMs();
+        f();
+        t.push_back(nowMs() - start);
+    }
+    std::sort(t.begin(), t.end());
+    <span class="k">return</span> t[t.size() / 2];
+}
+</code></pre></details>
+<h2 id="dry-run-execution-trace">4. Dry run / execution trace</h2>
+<p>Edges: 0→2, 0→3, 1→3, 1→4, 2→5, 3→5, 4→5</p>
+<pre tabindex='0'>start  0
+visit  2 from 0
+visit  5 from 2
+finish 5
+finish 2
+visit  3 from 0
+skip   5 from 3 (already finished)
+finish 3
+finish 0
+start  1
+skip   3 from 1 (already finished)
+visit  4 from 1
+skip   5 from 4 (already finished)
+finish 4
+finish 1
+DFS order:  1 4 0 3 2 5
+Kahn order: 0 1 2 3 4 5
+Both valid: yes</pre>
+<p>Finishing order is 5, 2, 3, 0, 4, 1. Reversed, it is 1 4 0 3 2 5.</p>
+<h2 id="test-cases">5. Test cases</h2>
+<div class='scroll'><table><thead><tr><th>No.</th><th>Type</th><th>Input</th><th>Expected and actual output</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>Normal</td><td>6 vertices, 7 edges</td><td>DFS order: 1 4 0 3 2 5</td><td>Pass</td></tr><tr><td>2</td><td>Boundary</td><td>One vertex, no edges</td><td>DFS order: 0</td><td>Pass</td></tr><tr><td>3</td><td>Special</td><td>Cycle 1→2→3→1</td><td>Cycle: 1 2 3 1</td><td>Pass</td></tr><tr><td>4</td><td>Special</td><td>Disconnected graph</td><td>Both valid: yes</td><td>Pass</td></tr></tbody></table></div>
+<h2 id="sample-input-and-output">6. Sample input and output</h2>
+<div class="io"><h3>Normal: 6 vertices, 7 edges</h3><div><div><p>Input</p><pre tabindex='0'>6 7
+0 2
+0 3
+1 3
+1 4
+2 5
+3 5
+4 5</pre></div><div class="out"><p>Output</p><pre tabindex='0'>DFS order:  1 4 0 3 2 5
+Kahn order: 0 1 2 3 4 5
+Both valid: yes</pre></div></div></div><div class="io"><h3>Boundary: one vertex, no edges</h3><div><div><p>Input</p><pre tabindex='0'>1 0</pre></div><div class="out"><p>Output</p><pre tabindex='0'>DFS order:  0
+Kahn order: 0
+Both valid: yes</pre></div></div></div><div class="io"><h3>Special: graph with a cycle</h3><div><div><p>Input</p><pre tabindex='0'>4 4
+0 1
+1 2
+2 3
+3 1</pre></div><div class="out"><p>Output</p><pre tabindex='0'>No topological order. Cycle: 1 2 3 1
+Kahn placed 1 of 4 vertices</pre></div></div></div><div class="io"><h3>Special: disconnected graph</h3><div><div><p>Input</p><pre tabindex='0'>5 2
+3 1
+4 2</pre></div><div class="out"><p>Output</p><pre tabindex='0'>DFS order:  4 3 2 1 0
+Kahn order: 0 3 4 1 2
+Both valid: yes</pre></div></div></div>
+<h2 id="time-and-space-complexity-analysis">7. Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>Time (all cases)</th><th>Extra space</th></tr></thead>
+<tbody><tr><td>DFS</td><td>Θ(V + E)</td><td>Θ(V)</td></tr>
+<tr><td>Kahn</td><td>Θ(V + E)</td><td>Θ(V)</td></tr></tbody></table></div>
+<h2 id="performance-observation">8. Performance observation</h2>
+<p>Random DAGs with five edges per vertex.</p>
+<div class='scroll'><table class='num'><thead><tr><th scope='col'>V</th><th scope='col'>DFS (ms)</th><th scope='col'>Kahn (ms)</th><th scope='col'>Edges</th></tr></thead><tbody><tr><td>20,000</td><td>1.16</td><td>0.75</td><td>100,000</td></tr><tr><td>40,000</td><td>1.79</td><td>1.44</td><td>200,000</td></tr><tr><td>80,000</td><td>7.71</td><td>3.42</td><td>400,000</td></tr><tr><td>160,000</td><td>12.2</td><td>9.26</td><td>800,000</td></tr><tr><td>320,000</td><td>51.5</td><td>27.8</td><td>1,600,000</td></tr></tbody></table></div><figure class="chart"><div class="legend"><span class="s1">DFS</span><span class="s2">Kahn</span></div><svg viewBox="0 0 700 340" role="img" aria-label="Time in milliseconds for DFS and Kahn. The table above has the same values."><line class="grid" x1="62" x2="682" y1="288.0" y2="288.0"/><text class="dim" x="52" y="293.0" font-size="14" text-anchor="end">0.1</text><line class="grid" x1="62" x2="682" y1="196.7" y2="196.7"/><text class="dim" x="52" y="201.7" font-size="14" text-anchor="end">1</text><line class="grid" x1="62" x2="682" y1="105.3" y2="105.3"/><text class="dim" x="52" y="110.3" font-size="14" text-anchor="end">10</text><line class="grid" x1="62" x2="682" y1="14.0" y2="14.0"/><text class="dim" x="52" y="19.0" font-size="14" text-anchor="end">100</text><text class="dim" x="86.0" y="312" font-size="14" text-anchor="middle">20,000</text><text class="dim" x="229.0" y="312" font-size="14" text-anchor="middle">40,000</text><text class="dim" x="372.0" y="312" font-size="14" text-anchor="middle">80,000</text><text class="dim" x="515.0" y="312" font-size="14" text-anchor="middle">160,000</text><text class="dim" x="658.0" y="312" font-size="14" text-anchor="middle">320,000</text><text class="dim" x="372.0" y="335" font-size="14" text-anchor="middle">Number of vertices V (with 5V edges)</text><g class="s1"><polyline points="86.0,190.9 229.0,173.6 372.0,115.6 515.0,97.6 658.0,40.3"/><g><title>DFS, 20,000: 1.16 ms</title><circle class="dot" cx="86.0" cy="190.9" r="5"/><circle class="hit" cx="86.0" cy="190.9" r="14"/></g><g><title>DFS, 40,000: 1.79 ms</title><circle class="dot" cx="229.0" cy="173.6" r="5"/><circle class="hit" cx="229.0" cy="173.6" r="14"/></g><g><title>DFS, 80,000: 7.71 ms</title><circle class="dot" cx="372.0" cy="115.6" r="5"/><circle class="hit" cx="372.0" cy="115.6" r="14"/></g><g><title>DFS, 160,000: 12.2 ms</title><circle class="dot" cx="515.0" cy="97.6" r="5"/><circle class="hit" cx="515.0" cy="97.6" r="14"/></g><g><title>DFS, 320,000: 51.5 ms</title><circle class="dot" cx="658.0" cy="40.3" r="5"/><circle class="hit" cx="658.0" cy="40.3" r="14"/></g></g><g class="s2"><polyline points="86.0,207.9 229.0,182.2 372.0,147.9 515.0,108.4 658.0,64.8"/><g><title>Kahn, 20,000: 0.75 ms</title><circle class="dot" cx="86.0" cy="207.9" r="5"/><circle class="hit" cx="86.0" cy="207.9" r="14"/></g><g><title>Kahn, 40,000: 1.44 ms</title><circle class="dot" cx="229.0" cy="182.2" r="5"/><circle class="hit" cx="229.0" cy="182.2" r="14"/></g><g><title>Kahn, 80,000: 3.42 ms</title><circle class="dot" cx="372.0" cy="147.9" r="5"/><circle class="hit" cx="372.0" cy="147.9" r="14"/></g><g><title>Kahn, 160,000: 9.26 ms</title><circle class="dot" cx="515.0" cy="108.4" r="5"/><circle class="hit" cx="515.0" cy="108.4" r="14"/></g><g><title>Kahn, 320,000: 27.8 ms</title><circle class="dot" cx="658.0" cy="64.8" r="5"/><circle class="hit" cx="658.0" cy="64.8" r="14"/></g></g></svg><figcaption>Time in milliseconds. Each line up the scale is ten times slower than the one below.</figcaption></figure>
+<h2 id="comparison-with-alternative-approach">9. Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>DFS</th><th>Kahn</th></tr></thead>
+<tbody><tr><td>Idea</td><td>Reverse finishing order</td><td>Remove vertices with no incoming edges</td></tr>
+<tr><td>Data structure</td><td>Stack</td><td>Queue</td></tr>
+<tr><td>On a cycle</td><td>Shows the cycle</td><td>Only shows that one exists</td></tr></tbody></table></div>
+<h2 id="brief-conclusion">10. Brief conclusion</h2>
+<ul><li>Both grow roughly linearly. Kahn was 1.9 times faster at V = 320,000.</li>
+<li>DFS is the better choice when the cycle itself is needed.</li></ul>
+<h2 id="references">References</h2>
+<ul><li>A. B. Kahn, “Topological sorting of large networks”, <cite>Communications of the ACM</cite> 5(11), 1962.</li>
+<li>T. H. Cormen et al., <cite>Introduction to Algorithms</cite>.</li></ul>
+<p class="next"><a href="lab-combinatorial.html">Previous: Combinatorial</a><a href="theory-topological-sort.html">Theory: Topological sort</a><a href="lab-skip-list.html">Next: Skip lists</a></p></article></div>
+</main>
+<footer><div class="wrap"><p>Himank Joshi, 01FE25BCS385. Design and Analysis of Algorithms, 26ECSC202, KLE Technological University</p></div></footer>
+</body>
+</html>

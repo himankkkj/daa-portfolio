@@ -1,0 +1,38 @@
+<h2>Introduction</h2>
+<p>The travelling salesperson problem asks for the cheapest tour that visits every city once and returns home. This lab solves it with least-cost branch and bound and compares it with brute force.</p>
+<h2>Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> n and an n × n cost matrix, with −1 for no road.</li>
+<li><strong>Output:</strong> the best tour from city 0 and its cost.</li>
+<li><strong>Constraint:</strong> 1 ≤ n ≤ 12.</li>
+</ul>
+<h2>C++ code</h2>
+{{code}}
+<h2>Dry run / execution trace</h2>
+{{trace_in}}
+{{trace}}
+<p>The remaining bounds are all above 35, so the search stops.</p>
+<h2>Test cases</h2>
+{{tests|Normal|4 cities|Cost: 35|Boundary|2 cities|Cost: 13|Special|Some roads missing|Cost: 14|Special|No possible tour|No tour visits every city}}
+<h2>Sample input and output</h2>
+{{io}}
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>Time</th><th>Extra space</th></tr></thead>
+<tbody><tr><td>Brute force</td><td>Θ(n!)</td><td>Θ(n)</td></tr>
+<tr><td>Branch and bound</td><td>O(n² · n!) worst, usually far less</td><td>Θ(n²) per live state</td></tr></tbody></table></div>
+<h2>Performance observation</h2>
+<p>Average of five random maps for each n.</p>
+{{bench}}
+<h2>Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Branch and bound</th><th>Brute force</th></tr></thead>
+<tbody><tr><td>Routes checked</td><td>Only promising ones</td><td>All (n − 1)!</td></tr>
+<tr><td>Time depends on</td><td>n and the costs</td><td>n only</td></tr>
+<tr><td>Memory</td><td>High</td><td>Low</td></tr></tbody></table></div>
+<h2>Brief conclusion</h2>
+<ul><li>At 12 cities, branch and bound was {{x:-1,1,2}} times faster.</li>
+<li>At 7 and 8 cities brute force was faster, because the bounds take time to compute.</li></ul>
+<h2>References</h2>
+<ul><li>J. D. C. Little et al., “An algorithm for the traveling salesman problem”, <cite>Operations Research</cite> 11(6), 1963.</li>
+<li>E. Horowitz, S. Sahni and S. Rajasekaran, <cite>Computer Algorithms</cite>.</li></ul>

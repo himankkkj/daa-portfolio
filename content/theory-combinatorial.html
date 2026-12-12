@@ -1,0 +1,75 @@
+<h2>Introduction</h2>
+<p>Exhaustive search needs a list of every candidate: every order of some tasks, every team of a given size, every selection of items. A generator produces each one exactly once.</p>
+
+<h2>Description</h2>
+<h3>Permutations in dictionary order</h3>
+<ol>
+  <li>Find the rightmost position i where p[i] &lt; p[i+1].</li>
+  <li>Swap p[i] with the smallest larger value to its right.</li>
+  <li>Reverse the part after i.</li>
+</ol>
+<h3>Combinations in dictionary order</h3>
+<p>Keep the k chosen numbers in increasing order. Find the rightmost one that can still grow, add 1 to it, and reset those after it to the next consecutive numbers.</p>
+<h3>Subsets in Gray code order</h3>
+<p>Write a subset of n items as n bits. Gray code visits all 2<sup>n</sup> subsets while flipping only <strong>one</strong> bit per step. At step s, flip the bit at the position of the lowest 1 in s.</p>
+
+<h2>Worked examples</h2>
+<h3>Example 1: all subsets of three items</h3>
+{{figure}}
+<h3>Example 2: the permutation after 2 4 3 1</h3>
+<div class="scroll"><table>
+<thead><tr><th>Step</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Rightmost rise is 2 &lt; 4, so i points at 2</td><td>2 4 3 1</td></tr>
+<tr><td>The smallest larger value to its right is 3. Swap</td><td>3 4 2 1</td></tr>
+<tr><td>Reverse everything after the first position</td><td><strong>3 1 2 4</strong></td></tr>
+</tbody></table></div>
+<h3>Example 3: the combination after {1, 3, 5, 6} with n = 6, k = 4</h3>
+<p>The largest allowed values by position are 3, 4, 5, 6. The last two positions are at their limits, so move left to 3, which can grow. It becomes 4, and the rest restart from there: <strong>{1, 4, 5, 6}</strong>.</p>
+
+<h2>Algorithm – pseudocode</h2>
+<pre>NEXT-PERMUTATION(p[0..n−1])
+    i ← n − 2
+    while i ≥ 0 and p[i] &gt; p[i+1]    i ← i − 1
+    if i &lt; 0    return false         // that was the last one
+    j ← n − 1
+    while p[j] &lt; p[i]    j ← j − 1
+    swap p[i] and p[j]
+    reverse p[i+1..n−1]
+    return true
+
+NEXT-COMBINATION(c[0..k−1], n)       // values from 1..n
+    i ← k − 1
+    while i ≥ 0 and c[i] = n − k + i + 1    i ← i − 1
+    if i &lt; 0    return false
+    c[i] ← c[i] + 1
+    for j ← i + 1 to k − 1    c[j] ← c[j−1] + 1
+    return true
+
+GRAY-SUBSETS(n)
+    S ← empty set;  visit S
+    for s ← 1 to 2^n − 1
+        add or remove the item at the position of the lowest 1 bit of s
+        visit S</pre>
+
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Objects</th><th>How many</th><th>Work per step</th><th>Total to generate</th></tr></thead>
+<tbody>
+<tr><td>Permutations</td><td>n!</td><td>O(1) on average, O(n) at worst</td><td>Θ(n!)</td></tr>
+<tr><td>Combinations</td><td>C(n, k)</td><td>O(k) at worst</td><td>O(k · C(n, k))</td></tr>
+<tr><td>Subsets, Gray code</td><td>2<sup>n</sup></td><td>one change</td><td>Θ(2<sup>n</sup>)</td></tr>
+</tbody></table></div>
+
+<h2>Applications</h2>
+<ul>
+  <li>Exhaustive search on small inputs, such as trying every route or every knapsack selection.</li>
+  <li>Generating test cases that cover every combination of settings.</li>
+  <li>Rotary position sensors, which use Gray code.</li>
+</ul>
+
+<h2>References</h2>
+<ul>
+  <li>D. E. Knuth, <cite>The Art of Computer Programming</cite>, volume 4A, sections on generating all tuples, permutations and combinations.</li>
+  <li>A. Levitin, <cite>Introduction to the Design and Analysis of Algorithms</cite>, section on generating combinatorial objects.</li>
+</ul>

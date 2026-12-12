@@ -1,0 +1,37 @@
+<h2>Introduction</h2>
+<p>Strassen’s algorithm multiplies two matrices using seven recursive products instead of eight. This lab implements it in C++ and compares it with the conventional method.</p>
+<h2>Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> n and two n × n integer matrices A and B.</li>
+<li><strong>Output:</strong> the product AB and the number of multiplications used.</li>
+<li><strong>Constraint:</strong> n ≥ 1. Other sizes are padded with zeros to a power of two.</li>
+</ul>
+<h2>C++ code</h2>
+{{code}}
+<h2>Dry run / execution trace</h2>
+<p>A = [3 1; 2 4], B = [5 2; 1 6]</p>
+{{trace}}
+<p>Top left = M1 + M4 − M5 + M7 = 77 − 16 − 24 − 21 = 16.</p>
+<h2>Test cases</h2>
+{{tests|Normal|2 × 2 matrices|16 12 14 28|Boundary|1 × 1: 7 and −8|-56|Special|3 × 3, padded to 4 × 4|4 4 5 17 5 19 12 1 23|Invalid|n = 0|Invalid size}}
+<h2>Sample input and output</h2>
+{{io}}
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>Time (all cases)</th><th>Extra space</th></tr></thead>
+<tbody><tr><td>Conventional</td><td>Θ(n³)</td><td>Θ(1)</td></tr>
+<tr><td>Strassen</td><td>Θ(n<sup>2.807</sup>)</td><td>Θ(n²)</td></tr></tbody></table></div>
+<h2>Performance observation</h2>
+{{bench}}
+<h2>Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Strassen</th><th>Conventional</th></tr></thead>
+<tbody><tr><td>Products per split</td><td>7</td><td>8</td></tr>
+<tr><td>Memory</td><td>Needs extra blocks</td><td>Only the result</td></tr>
+<tr><td>Best for</td><td>Large matrices</td><td>Small matrices</td></tr></tbody></table></div>
+<h2>Brief conclusion</h2>
+<ul><li>At n = 1024, Strassen was {{x:-1,1,2}} times faster.</li>
+<li>For small matrices the extra additions cancel the saving, so the program switches to the conventional method at n ≤ 64.</li></ul>
+<h2>References</h2>
+<ul><li>V. Strassen, “Gaussian elimination is not optimal”, <cite>Numerische Mathematik</cite> 13, 1969.</li>
+<li>T. H. Cormen et al., <cite>Introduction to Algorithms</cite>.</li></ul>

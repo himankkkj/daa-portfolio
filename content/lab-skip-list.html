@@ -1,0 +1,36 @@
+<h2>Introduction</h2>
+<p>A skip list keeps keys sorted using several levels of linked lists, with levels chosen by coin flips. This lab implements insert, search and delete, and compares the speed with <code>std::set</code>.</p>
+<h2>Problem definition</h2>
+<ul>
+<li><strong>Input:</strong> commands <code>I key</code> (insert), <code>S key</code> (search), <code>D key</code> (delete) and <code>P</code> (print).</li>
+<li><strong>Output:</strong> the result of each command.</li>
+<li><strong>Constraints:</strong> at most 20 levels, p = ½, no duplicate keys.</li>
+</ul>
+<h2>C++ code</h2>
+{{code}}
+<h2>Dry run / execution trace</h2>
+<p>Insert 12, 25, 7, 31, 19, 44, 38, then search for 38.</p>
+{{trace}}
+<h2>Test cases</h2>
+{{tests|Normal|Insert 5 keys, search and delete 25|search 25: found erase 25: removed search 25: not found|Boundary|Empty list, then one key|search 5: not found|Special|Duplicate and negative keys|insert 10: already present}}
+<h2>Sample input and output</h2>
+{{io}}
+<h2>Time &amp; space complexity analysis</h2>
+<div class="scroll"><table>
+<thead><tr><th>Operation</th><th>Average</th><th>Worst</th></tr></thead>
+<tbody><tr><td>Search, insert, delete</td><td>O(log n)</td><td>O(n)</td></tr>
+<tr><td>Space</td><td>O(n)</td><td>O(n · max level)</td></tr></tbody></table></div>
+<h2>Performance observation</h2>
+<p>n random inserts, then n random searches. The graph shows searching.</p>
+{{bench}}
+<h2>Comparison with alternative approach</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Skip list</th><th>std::set (red-black tree)</th></tr></thead>
+<tbody><tr><td>Balancing</td><td>Coin flips</td><td>Rotations and recolouring</td></tr>
+<tr><td>Worst case</td><td>O(n), very unlikely</td><td>O(log n)</td></tr>
+<tr><td>Writing it yourself</td><td>Simpler</td><td>Harder</td></tr></tbody></table></div>
+<h2>Brief conclusion</h2>
+<ul><li>At n = 160,000, <code>std::set</code> searched {{x:-1,1,2}} times faster.</li>
+<li>The skip list is easier to write, but the same O(log n) does not mean the same speed.</li></ul>
+<h2>References</h2>
+<ul><li>W. Pugh, “Skip lists: a probabilistic alternative to balanced trees”, <cite>Communications of the ACM</cite> 33(6), 1990.</li></ul>
